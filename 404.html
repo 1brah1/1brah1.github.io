@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>404: page not resident · Muhammad Ibrahim Khalid</title>
     <meta name="robots" content="noindex">
-    <meta name="theme-color" content="#FCFCFA" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#FAF8F2" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)">
     <script>
         try {
@@ -16,7 +16,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/css/site.css">
+    <link rel="stylesheet" href="/assets/css/site.css?v=5">
     <link rel="icon" type="image/svg+xml" href="/assets/favicon.svg">
 </head>
 <body>
@@ -36,23 +36,49 @@
         </div>
     </header>
 
-    <main class="notfound" id="main" tabindex="-1">
-        <h1>404: page not resident.</h1>
-        <p>Checked VRAM, DRAM and NVMe. The page you asked for isn't in any of them.</p>
-        <p>Try the <a href="/">homepage</a> or the <a href="/jetson/">Jetson VQA write-up</a>.</p>
-        <div class="thumb" data-diagram="notResident" data-viewbox="0 0 480 210" data-label="Three memory tiers, VRAM, DRAM and NVMe, each with an empty slot where the page should be, and a miss recorded for every tier">
-            <noscript><p class="diagram-fallback">VRAM: miss · DRAM: miss · NVMe: miss.</p></noscript>
+    <main class="wrap notfound" id="main" tabindex="-1">
+        <div>
+            <h1><span class="code">404:</span> page not resident.</h1>
+            <p class="lead">Checked VRAM, DRAM and NVMe.</p>
+            <p>Nothing is stored at <code id="asked">this address</code>. The link may be old, or the page may have moved.</p>
+            <figure>
+                <div class="thumb" data-diagram="notResident" data-viewbox="0 0 480 210" data-label="Three memory tiers, VRAM, DRAM and NVMe, each with an empty slot where the page should be, and a miss recorded for every tier">
+                    <noscript><p class="diagram-fallback">VRAM: miss · DRAM: miss · NVMe: miss.</p></noscript>
+                </div>
+                <figcaption>Figure 404. The lookup, tier by tier. The dashed slot is where your page would have been.</figcaption>
+            </figure>
         </div>
+        <nav class="resident" aria-labelledby="resident-title">
+            <h2 id="resident-title">Pages that are resident</h2>
+            <ul>
+                <li><a href="/"><code>/</code><span>Homepage</span></a></li>
+                <li><a href="/#research"><code>/#research</code><span>Thesis and papers</span></a></li>
+                <li><a href="/#projects"><code>/#projects</code><span>Selected projects</span></a></li>
+                <li><a href="/pi0/"><code>/pi0/</code><span>UniReps paper write-up</span></a></li>
+                <li><a href="/jetson/"><code>/jetson/</code><span>Jetson VQA write-up</span></a></li>
+                <li><a href="/assets/Ibrahim_Khalid_CV.pdf"><code>CV.pdf</code><span>Curriculum vitae</span></a></li>
+            </ul>
+        </nav>
     </main>
 
     <footer class="footer">
         <div class="wrap">
             <span>© 2026 Muhammad Ibrahim Khalid</span>
-            <span>Hand-written HTML, CSS &amp; JS · No framework, no build step · Diagrams drawn from code · Dec 2026</span>
+            <p class="colophon">
+                Set in Source Serif 4 and IBM Plex. Plain HTML, CSS and JS with no framework or build step; the diagrams are drawn from code. December 2026.
+            </p>
         </div>
     </footer>
 
-    <script src="/assets/js/diagrams.js"></script>
-    <script src="/assets/js/main.js"></script>
+    <script>
+        // Name the address that missed. It stays percent-encoded and is set as text, never as markup.
+        (function () {
+            var path = location.pathname;
+            if (/\/404(\.html)?$/.test(path)) return;
+            document.getElementById('asked').textContent = path.length > 72 ? path.slice(0, 71) + '…' : path;
+        })();
+    </script>
+    <script src="/assets/js/diagrams.js?v=5"></script>
+    <script src="/assets/js/main.js?v=5"></script>
 </body>
 </html>

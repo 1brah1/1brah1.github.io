@@ -14,9 +14,10 @@
     <meta name="twitter:card" content="summary">
     <meta name="twitter:title" content="Real-Time Visual Question Answering on a Jetson Orin NX">
     <meta name="twitter:description" content="Pooling image tokens 576 → 36 cut mean on-device latency from 747 to 346 ms (2.2×) on a Jetson Orin NX, while accuracy rose from 25% to 50%.">
-    <meta name="theme-color" content="#FCFCFA" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#FAF8F2" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)">
     <script>
+        document.documentElement.classList.add('js');
         try {
             var saved = localStorage.getItem('ibr-theme');
             if (saved === 'light' || saved === 'dark') document.documentElement.setAttribute('data-theme', saved);
@@ -25,7 +26,151 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400..700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="../assets/css/site.css?v=3">
+    <link rel="stylesheet" href="../assets/css/site.css?v=5">
+    <style>
+        /* Only this page: Figure 1, the token explorer, and its links to Figure 2 and the table. */
+
+        /* everything drawn by script has its space reserved, so nothing moves when it arrives */
+        .js .pipeline { aspect-ratio: 640 / 232; }
+        .js [data-diagram="sweep"] { aspect-ratio: 640 / 300; }
+        .js .mini-plot { aspect-ratio: 376 / 280; }
+
+        /* and without scripts there is nothing to reserve, or to control */
+        html:not(.js) :is(.token-toggle, .mini-plot, .lens-note) { display: none; }
+
+        /* both rows of stops; the ink under the chosen one slides, driven by --at and --n */
+        .token-toggle {
+            position: relative;
+            display: grid;
+            grid-auto-flow: column;
+            grid-auto-columns: minmax(0, 1fr);
+            gap: 0;
+            min-height: 3rem;
+            touch-action: pan-y;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        .token-toggle::after {
+            content: "";
+            position: absolute;
+            left: 0;
+            bottom: -1px;
+            width: calc(100% / var(--n));
+            border-top: 2px solid var(--hot);
+            transform: translateX(calc(var(--at) * 100%));
+            transition: transform 0.28s cubic-bezier(0.2, 0.7, 0.2, 1);
+            pointer-events: none;
+        }
+        .token-toggle button { display: grid; align-content: center; justify-items: center; gap: 0.1rem; height: 3rem; min-width: 0; padding: 0 0.2rem; }
+        .token-toggle button small { font-size: 0.72rem; font-weight: 400; }
+        .token-toggle button[aria-checked="true"] { border-bottom-color: transparent; }
+        .token-toggle button.is-peek:not([aria-checked="true"]) { color: var(--text); border-bottom-color: var(--muted); }
+
+        /* ——— Figure 1 ——— */
+        #stage-toggle { margin-top: 0; }
+
+        .pipeline .stage { cursor: pointer; }
+        .pipeline svg > :not(.stage) { pointer-events: none; }
+        .pipeline .funnel { fill: var(--fill-soft); opacity: 0.55; transition: fill var(--ease), opacity var(--ease); }
+        .pipeline .face { fill: var(--fill-soft); stroke: var(--muted); stroke-width: 1; transition: fill var(--ease), stroke var(--ease); }
+        .pipeline .seg { fill: var(--fill-mid); transition: fill var(--ease), fill-opacity var(--ease); }
+        .pipeline .stage text { transition: fill var(--ease); }
+        .pipeline .stage.is-on .funnel { fill: var(--fill-hot); opacity: 1; }
+        .pipeline .stage.is-on .face { fill: var(--fill-hot); stroke: var(--hot); }
+        .pipeline .stage.is-on .seg { fill: var(--hot); fill-opacity: 0.4; }
+        .pipeline .stage.is-on .hairline { fill-opacity: 1; }
+        .pipeline .stage.is-on text { fill: var(--hot); }
+        .pipeline .untimed .face { fill: none; stroke-dasharray: 3 3; }
+        .pipeline .untimed text { fill: var(--muted); }
+
+        /* The takeaways share one grid cell, so the row is always as tall as the longest of them.
+           Without scripts, and in print, they are a plain list. */
+        .stage-notes {
+            list-style: none;
+            margin-top: 0.6rem;
+            font-family: var(--font-serif);
+            font-size: 1.05rem;
+            line-height: 1.45;
+        }
+        .stage-notes li { color: var(--text); }
+        .stage-notes li::before { content: attr(data-name) ": "; }
+        @media screen {
+            .js .stage-notes { display: grid; }
+            .js .stage-notes li { grid-area: 1 / 1; visibility: hidden; }
+            .js .stage-notes li.is-on { visibility: visible; }
+            .js .stage-notes li::before { content: none; }
+        }
+
+        /* ——— Token explorer ——— */
+        .token-grid { touch-action: pan-y; cursor: crosshair; }
+        .token-grid .veil { fill: var(--bg); fill-opacity: 0.45; }
+
+        /* two lines are always reserved; the swatch keeps its place when it has no colour to show */
+        .lens-note {
+            display: grid;
+            grid-template-columns: 0.9rem minmax(0, 1fr);
+            gap: 0.5rem;
+            margin-top: 0.5rem;
+            min-height: 3em;
+            font-size: 0.82rem;
+            line-height: 1.5;
+            font-variant-numeric: tabular-nums;
+        }
+        .case .lens-note { color: var(--muted); }
+        .lens-note .swatch { width: 0.9rem; height: 0.9rem; margin-top: 0.17rem; border: 1px dashed var(--muted); }
+        .lens-note.has-colour .swatch { border: 1px solid var(--hot); }
+
+        .mini-plot .under { fill: var(--bg); }
+        .mini-plot .pt.is-selected text { fill: var(--hot); font-weight: 500; }
+        .mini-plot .pt.is-peek:not(.is-selected) circle { stroke-width: 2.5; }
+        .mini-plot .pt.is-peek:not(.is-selected) text { fill: var(--text); }
+
+        .token-stats {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 1rem 1.5rem;
+            margin-top: 1.25rem;
+            padding: 0.85rem 0;
+            border-top: 1px solid var(--rule);
+            border-bottom: 1px solid var(--rule);
+        }
+        .token-stats span { display: block; white-space: nowrap; font-size: 0.8rem; line-height: 1.45; color: var(--muted); }
+        .token-stats .value {
+            font-family: var(--font-serif);
+            font-size: 1.6rem;
+            font-weight: 600;
+            line-height: 1.25;
+            color: var(--text);
+            font-variant-numeric: tabular-nums lining-nums;
+        }
+        .token-stats [data-stat="ms"] { color: var(--hot); }
+        .token-stats .is-over, .token-stats [data-stat="ms"].is-over { color: var(--warn); }
+
+        .diagram .bar { transition: fill var(--ease), stroke var(--ease); }
+        .diagram .bar.is-peek:not(.is-selected) { fill: var(--fill-mid); stroke: var(--accent); }
+        .diagram .col.is-selected .val { fill: var(--hot); }
+        .data-table tbody tr[data-tokens] td { transition: background-color var(--ease); }
+        .data-table tbody tr[data-tokens].is-peek:not(.is-selected) td { background: var(--fill-soft); }
+
+        .sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+        /* Figure 1 has a second, narrower layout; jetson.js switches at the same width */
+        @media (max-width: 560px) {
+            .js .pipeline { aspect-ratio: 360 / 232; }
+        }
+
+        @media (max-width: 760px) {
+            /* Figure 2 fills the column but never goes below 560px wide; it scrolls sideways instead */
+            .js [data-diagram="sweep"] { aspect-ratio: auto; min-height: calc(max(560px, 100vw - 2 * var(--gutter)) * 300 / 640); }
+            .mini-plot { width: 100%; max-width: 28rem; }
+            .token-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        }
+
+        @media print {
+            .token-toggle, .lens-note, figure.fig.wide .scroll-hint { display: none; }
+            .token-stats { break-inside: avoid; }
+        }
+    </style>
     <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
     <script type="application/ld+json">
     {
@@ -86,14 +231,23 @@
 
         <h2>Where the latency goes</h2>
         <p>
-            On the first complete run on the Jetson, I timed every stage. Capture and image encoding were cheap; the language model accounted for over 80% of the time per frame.
+            On the first complete run on the Jetson, I timed every stage. Capture and image encoding were cheap; the language model accounted for 557 of the 612 ms per frame.
+            Select a stage to see its share, and how much faster the loop could get if that stage took no time at all.
         </p>
-        <figure class="fig wide">
-            <div data-diagram="vqaPipeline" data-viewbox="0 0 640 160" data-label="Pipeline from camera through SigLIP, token pooling and Qwen2.5-0.5B to speech, with a time bar dominated by the language model">
+        <figure class="fig" id="fig-pipeline">
+            <div class="token-toggle" id="stage-toggle" role="radiogroup" aria-label="Pipeline stage"></div>
+            <div class="pipeline" id="pipeline">
                 <noscript><p class="diagram-fallback">camera → SigLIP → token pooling → Qwen2.5-0.5B → speech. Capture 14 ms, SigLIP 41 ms, language model 557 ms.</p></noscript>
             </div>
-            <p class="scroll-hint" aria-hidden="true">Scroll sideways for the full figure →</p>
-            <figcaption>Figure 1. Pipeline and median time per frame (30 March): capture 14 ms, SigLIP 41 ms, language model 557 ms.</figcaption>
+            <!-- Figure 1 is drawn from these times. data-apart: benchmarked separately, not part of the total. -->
+            <ul class="stage-notes" id="stage-notes">
+                <li data-stage="capture" data-name="Capture" data-ms="14">Even an instant camera only brings 612 ms down to 598 ms.</li>
+                <li data-stage="siglip" data-name="SigLIP" data-ms="41">Even an instant encoder would leave 571 ms, still 71 ms over the target.</li>
+                <li data-stage="pooling" data-name="Pooling" data-ms="0.573" data-apart>CUDA cut pooling from 0.573 to 0.518 ms, which is 0.055 ms off a 612 ms frame.</li>
+                <li data-stage="llm" data-name="Qwen2.5" data-ms="557" class="is-on">The only stage longer than the 112 ms overshoot, so its input is what to shrink.</li>
+            </ul>
+            <p class="sr-only" id="stage-readout" aria-live="polite"></p>
+            <figcaption>Figure 1. Pipeline and median time per frame (30 March): capture 14 ms (2.3%), SigLIP 41 ms (6.7%), language model 557 ms (91.0%). Pooling was not timed as a stage of its own; its 0.573 ms comes from the separate 576 → 9 benchmark in the CUDA section, drawn to the same scale. Speech was not timed.</figcaption>
         </figure>
         <p>
             SigLIP produces 576 image tokens per frame, and the language model attends over all of them before it can answer.
@@ -102,17 +256,26 @@
 
         <h2>Token pooling</h2>
         <p>
-            Select a token count to see the effect of pooling on a synthetic street scene; the arrow keys step through the settings, and Figure 2 and the table below follow along.
-            The latency and accuracy for each setting are measured on the Jetson.
+            Select a token count, or drag along the row, to see the effect of pooling on a synthetic street scene; Figure 2 and the table below follow along.
+            Point at any token, or focus the scene and use the arrow keys, to see which patches it averages. The latency and accuracy for each setting are measured on the Jetson.
         </p>
         <div class="token-toggle" id="token-toggle" role="radiogroup" aria-label="Number of image tokens"></div>
         <div class="explorer">
-            <div class="token-grid" id="token-grid">
-                <noscript><p class="diagram-fallback">The interactive token grid needs JavaScript; the measurements are in the results table below.</p></noscript>
+            <div>
+                <div class="token-grid" id="token-grid">
+                    <noscript><p class="diagram-fallback">The interactive token grid needs JavaScript; the measurements are in the results table below.</p></noscript>
+                </div>
+                <p class="lens-note" id="lens-note"><span class="swatch" aria-hidden="true"></span><span>Point at a token to see the patches it averages.</span></p>
             </div>
             <div class="mini-plot" id="mini-plot"></div>
         </div>
-        <p class="readout" id="token-readout" aria-live="polite">36 tokens (6×6) → 346 ms mean latency, 50% correct</p>
+        <div class="token-stats" aria-hidden="true">
+            <div><span>image tokens</span><span class="value" data-stat="tokens">36</span><span data-stat="grid">6×6, 16 patches each</span></div>
+            <div><span>mean latency</span><span class="value" data-stat="ms">346 ms</span><span data-stat="margin">154 ms under target</span></div>
+            <div><span>correct answers</span><span class="value" data-stat="acc">50%</span><span data-stat="unknown">36% “unknown”</span></div>
+            <div><span>speed-up</span><span class="value" data-stat="gain">2.2×</span><span data-stat="versus">faster than 576</span></div>
+        </div>
+        <p class="sr-only" id="token-readout" aria-live="polite">36 tokens (6×6): 346 ms mean latency, 154 ms under target, 50% correct, 2.2× faster than 576 tokens.</p>
         <p class="note">The street scene is synthetic, for illustration; every measurement on this page comes from the project's logs.</p>
 
         <h2>Results</h2>
@@ -124,7 +287,7 @@
                 <noscript><p class="diagram-fallback">Mean latency by token count; the same numbers are in the table below.</p></noscript>
             </div>
             <p class="scroll-hint" aria-hidden="true">Scroll sideways for the full figure →</p>
-            <figcaption>Figure 2. Mean end-to-end latency by number of image tokens. 36 tokens is both the fastest and among the most accurate settings.</figcaption>
+            <figcaption>Figure 2. Mean end-to-end latency by number of image tokens. 36 tokens is both the fastest and among the most accurate settings. Selecting a bar or a table row, or stepping through the bars with the arrow keys, also updates the explorer above.</figcaption>
         </figure>
         <div class="table-scroll">
             <table class="data-table" id="results">
@@ -183,7 +346,7 @@
         </div>
         <p>
             Generation accounts for roughly 490 ms of the 550 ms loop, so sub-millisecond savings in preprocessing cannot appear end to end.
-            The stage breakdown in Figure 1 already predicted this; the lesson I took from it is to profile before optimising.
+            The stage breakdown in <a href="#fig-pipeline" data-stage-link="pooling">Figure 1</a> already predicted this; the lesson I took from it is to profile before optimising.
         </p>
         <p class="note">
             Why 550 ms here and 612 ms in Figure 1: Figure 1's stage medians from the 30 March run sum to 612 ms, while this loop was timed on a 12-sample subset, so the two totals are not directly comparable.
@@ -206,8 +369,8 @@
         </div>
     </footer>
 
-    <script src="../assets/js/diagrams.js"></script>
-    <script src="../assets/js/jetson.js"></script>
-    <script src="../assets/js/main.js"></script>
+    <script src="../assets/js/diagrams.js?v=5"></script>
+    <script src="../assets/js/jetson.js?v=5"></script>
+    <script src="../assets/js/main.js?v=5"></script>
 </body>
 </html>

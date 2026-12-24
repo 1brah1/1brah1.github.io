@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Why does π₀ forget to speak? · Muhammad Ibrahim Khalid</title>
+    <meta name="description" content="Interactive companion to our UniReps 2026 extended abstract: stitch the robot policies π₀ and π₀.₅ to their parent PaliGemma and see where each one loses the ability to caption images.">
+    <link rel="canonical" href="https://1brah1.github.io/pi0/">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://1brah1.github.io/pi0/">
+    <meta property="og:title" content="Why does π₀ forget to speak?">
+    <meta property="og:description" content="Model stitching locates different captioning failures in π₀ and π₀.₅. An interactive companion to our UniReps 2026 (NeurIPS Workshop) extended abstract.">
+    <meta property="og:site_name" content="Muhammad Ibrahim Khalid">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Why does π₀ forget to speak?">
+    <meta name="twitter:description" content="Model stitching locates different captioning failures in π₀ and π₀.₅. An interactive companion to our UniReps 2026 (NeurIPS Workshop) extended abstract.">
+    <meta name="theme-color" content="#FAF8F2" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)">
+    <script>
+        try {
+            var saved = localStorage.getItem('ibr-theme');
+            if (saved === 'light' || saved === 'dark') document.documentElement.setAttribute('data-theme', saved);
+        } catch (e) {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/site.css?v=6">
+    <style>
+        /* Only this page: the stitching explorer and the wall of “Sub”.
+           Orange always means "weights from the robot policy" here, so the selected
+           button is inked in the text colour instead of the site's usual orange. */
+
+        .authors { font-size: 0.95rem; }
+        .case .authors + .meta { margin-top: 0.4rem; }
+        .case h1 .subtitle { display: block; margin-top: 0.7rem; font-size: 1.45rem; font-weight: 500; line-height: 1.3; letter-spacing: -0.008em; color: var(--text-2); }
+        .key-cold { color: var(--accent); font-weight: 500; }
+        .key-hot { color: var(--hot); font-weight: 500; }
+
+        /* one labelled row per question */
+        .ctl { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: center; padding-left: 1rem; }
+        .ctl-name { font-size: 0.8rem; color: var(--muted); }
+        .ctl .case-tabs button { min-height: 3rem; text-align: left; }
+        .ctl .case-tabs button small { display: block; margin-top: 0.15rem; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 400; }
+        .ctl .case-tabs button sub { font-size: 0.72em; line-height: 0; }
+        .ctl .case-tabs button[aria-checked="true"] { color: var(--text); border-bottom-color: var(--text); }
+        .ctl .case-tabs button:disabled { border-bottom-color: transparent; }
+        .ctl-text { display: flex; align-items: center; min-height: 3rem; padding: 0 1.1rem; font-size: 0.85rem; line-height: 1.4; color: var(--text-2); }
+        .ctl[hidden] { display: none; }
+
+        /* the drawing's space is reserved, so nothing moves when the script fills it */
+        .stitch { aspect-ratio: 660 / 150; }
+
+        .stitch .part { transition: transform 0.32s ease-out; }
+        .stitch .part rect { stroke-width: 1.25; transition: fill 0.24s ease-out, stroke 0.24s ease-out; transition-delay: calc(var(--i, 0) * 10ms); }
+        .stitch .is-cold rect { fill: var(--fill-mid); fill: color-mix(in srgb, var(--accent) 34%, transparent); stroke: var(--accent); }
+        .stitch .is-hot rect { fill: var(--fill-hot); fill: color-mix(in srgb, var(--hot) 36%, transparent); stroke: var(--hot); }
+        .stitch .seam { transition: transform 0.32s ease-out, opacity 0.2s ease-out; }
+        .stitch .seam line { stroke: currentColor; stroke-width: 1.5; stroke-dasharray: 5 4; }
+        .stitch .marker text { fill: var(--muted); }
+        .stitch .marker.is-active text { fill: currentColor; font-weight: 500; }
+        .stitch .marker line { stroke: var(--muted); }
+        .stitch .marker.is-active line { opacity: 0; }
+        .stitch .marker.is-open { cursor: pointer; }
+        .stitch .marker.is-open:hover text { fill: currentColor; }
+        .stitch .marker .hit { fill: transparent; stroke: none; cursor: inherit; }
+        .stitch .lead-line { transition: opacity 0.2s ease-out; }
+        .stitch .bubble { fill: none; stroke-width: 1.25; transition: stroke 0.24s ease-out; }
+
+        /* score bars, with the parent's score marked in blue */
+        .case-stats .track { position: relative; height: 0.5rem; margin-top: 0.45rem; background: var(--rule); }
+        .case-stats .track i { position: absolute; display: block; }
+        .case-stats .track .fill { inset: 0 auto 0 0; width: 0; border-radius: 0 2px 2px 0; background: var(--hot); transition: width 0.32s ease-out, background-color 0.24s ease-out; }
+        .case-stats .track .fill.is-cold { background: var(--accent); }
+        .case-stats .track .also { top: 50%; width: 0.6rem; height: 0.6rem; margin: -0.3rem 0 0 -0.3rem; border: 1.5px solid var(--hot); border-radius: 50%; background: var(--surface); }
+        .case-stats .track .parent { top: -0.25rem; bottom: -0.25rem; width: 2px; margin-left: -1px; background: var(--accent); }
+        .case-stats .track .also[hidden] { display: none; }
+        .case-stats .track-key { position: relative; height: 1.3rem; margin-top: 0.3rem; font-family: var(--font-sans); font-size: 0.75rem; font-weight: 400; line-height: 1.3rem; color: var(--muted); }
+        .case-stats .track-key span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+
+        .case .case-readout { min-height: 6rem; }
+        .stitch-ask { display: block; margin-top: 0.3rem; font-family: var(--font-serif); font-size: 1.1rem; line-height: 1.35; }
+        .stitch-ask[hidden] { display: none; }
+        .fig > .case-explorer { margin: 0; }
+
+        /* Figure 2: one cell per image. The type is sized from the figure's width, so a row always fits. */
+        .sub-wall { container-type: inline-size; }
+        .sub-count { font-family: var(--font-serif); font-variation-settings: 'opsz' 60; font-size: clamp(2.3rem, 10vw, 4rem); font-weight: 600; line-height: 1.1; letter-spacing: -0.02em; font-variant-numeric: lining-nums; }
+        .case .sub-count { color: var(--hot); }
+        .sub-cells {
+            --cols: 50;
+            display: grid;
+            grid-template-columns: repeat(var(--cols), minmax(0, 1fr));
+            margin-top: 0.6rem;
+            padding: 0.5rem;
+            overflow: hidden;
+            border: 1px solid var(--rule);
+            background: var(--surface);
+            font-family: var(--font-mono);
+            font-size: 6px;
+            line-height: 1.55;
+            letter-spacing: -0.06em;
+            text-align: center;
+            color: var(--hot);
+            -webkit-user-select: none;
+            user-select: none;
+        }
+        @supports (width: 1cqi) {
+            .sub-cells { font-size: calc((100cqi - 1.2rem) / var(--cols) * 0.5); }
+        }
+        .sub-cells i { font-style: normal; }
+        .sub-cells .is-gap { outline: 2px solid var(--text); outline-offset: -1px; background: var(--bg); }
+
+        /* a phrase in the introduction that is also a button */
+        .hush { appearance: none; padding: 0; border: 0; border-radius: 0; background: none; font: inherit; letter-spacing: inherit; color: inherit; }
+        .hush:enabled { cursor: pointer; text-decoration: underline; text-decoration-style: dotted; text-decoration-color: var(--rule-strong); text-decoration-thickness: 1px; text-underline-offset: 0.22em; transition: color var(--ease), text-decoration-color var(--ease); }
+        .hush:enabled:hover { text-decoration-color: currentColor; }
+        .hush[aria-pressed="true"] { color: var(--muted); }
+        .hushed { appearance: none; padding: 0; border: 0; background: none; font: inherit; text-align: left; color: inherit; cursor: pointer; }
+
+        .stitch-defs { display: grid; gap: 0.9rem; }
+        .stitch-defs dt { font-weight: 600; }
+        .stitch-defs dd { color: var(--text-2); }
+
+        #results th:nth-child(2), #results td:nth-child(2) { text-align: left; }
+        #results td:first-child { white-space: nowrap; }
+        #results .alt { color: var(--muted); }
+        #results tr[data-model] { cursor: pointer; }
+        #results tr[data-model] td { transition: background-color var(--ease); }
+        #results tr[data-model]:not(.is-selected):hover td { background: var(--surface); }
+        #results tr.is-selected td { background: var(--surface); background: color-mix(in srgb, var(--text) 9%, transparent); }
+        #results tr.group-start td { border-top: 1px solid var(--muted); }
+
+        @media (max-width: 700px) {
+            .stitch { aspect-ratio: 340 / 150; max-width: 27.5rem; margin: 0 auto; }
+        }
+        @media (max-width: 520px) {
+            .sub-cells { --cols: 30; }
+            .ctl { grid-template-columns: minmax(0, 1fr); padding: 0.5rem 0 0; }
+            .ctl-name { padding: 0 0.85rem; line-height: 1.2; }
+            .ctl-text { padding: 0 0.85rem; }
+            .ctl .case-tabs button { padding: 0.2rem 0.55rem; }
+            .case .case-readout { min-height: 8.75rem; }
+        }
+        @media print {
+            .ctl { display: none; }
+            .case-explorer, .sub-wall, .bibtex-box { break-inside: avoid; }
+        }
+    </style>
+    <noscript><style>figure.fig, .copy-btn { display: none; }</style></noscript>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "ScholarlyArticle",
+        "headline": "Why does π₀ forget to speak? Model stitching locates different captioning failures in π₀ and π₀.₅",
+        "url": "https://1brah1.github.io/pi0/",
+        "sameAs": "https://openreview.net/forum?id=fflfLqnxZh",
+        "inLanguage": "en",
+        "datePublished": "2026",
+        "author": [
+            { "@type": "Person", "name": "Raahim Arbaz" },
+            { "@type": "Person", "name": "Muhammad Ibrahim Khalid", "url": "https://1brah1.github.io/" },
+            { "@type": "Person", "name": "Walid Khalid" },
+            { "@type": "Person", "name": "Eury Raza" },
+            { "@type": "Person", "name": "Daneyal Rafique" },
+            { "@type": "Person", "name": "Irtaza Khalid" }
+        ],
+        "publication": { "@type": "PublicationEvent", "name": "UniReps 2026 (NeurIPS Workshop), Extended Abstract Track" }
+    }
+    </script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="topbar">
+        <div class="wrap">
+            <a href="../" class="brand">Muhammad Ibrahim Khalid</a>
+            <nav class="topnav" aria-label="Main">
+                <a href="../#research">Research</a>
+                <a href="../#projects">Projects</a>
+                <a href="../#experience">Experience</a>
+                <a href="../assets/Ibrahim_Khalid_CV.pdf">CV</a>
+                <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch between light and dark">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="case" id="main" tabindex="-1">
+        <a class="back" href="../#research">← All research</a>
+
+        <h1>Why does π₀ forget to speak? <span class="subtitle">Model stitching locates different captioning failures in π₀ and π₀.₅</span></h1>
+        <p class="authors">Raahim Arbaz, <strong>Muhammad Ibrahim Khalid</strong>, Walid Khalid, Eury Raza, Daneyal Rafique, Irtaza Khalid</p>
+        <div class="meta">
+            <span>UniReps 2026 (NeurIPS Workshop), Extended Abstract · Accepted</span>
+            <span><a href="https://openreview.net/forum?id=fflfLqnxZh" target="_blank" rel="noopener noreferrer">paper (OpenReview)</a> / <a href="#cite">BibTeX</a></span>
+        </div>
+
+        <p class="lead">
+            π₀ and π₀.₅ are robot policies fine-tuned from PaliGemma, a vision-language model that can caption images.
+            With the default prompt, both mostly <button type="button" class="hush" id="hush" aria-pressed="false" disabled>forget to speak</button>. We joined parts of each policy to parts of its parent to find where the ability is lost, and the two policies lose it in different places.
+        </p>
+
+        <h2 id="explorer">Stitch the models yourself</h2>
+        <p>
+            Pick a model and a place to cut. <span class="key-cold">Blue</span> parts of the network run PaliGemma-pt's weights and <span class="key-hot">orange</span> parts run the policy's.
+            The scores are for the COCO captions that the joined network writes. Arrow keys move between options; a faded option has no score on this page.
+        </p>
+
+        <noscript><p class="note">The explorer needs JavaScript. Every score is also in the results table below.</p></noscript>
+        <figure class="fig">
+        <div class="case-explorer" id="stitch-explorer">
+            <div class="ctl">
+                <span class="ctl-name" id="ctl-model">Model</span>
+                <div class="case-tabs" role="radiogroup" aria-labelledby="ctl-model" data-group="model">
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="pg">PaliGemma-pt <small>parent</small></button>
+                    <button type="button" role="radio" aria-checked="true" value="pi0">π<sub>0</sub> <small>policy</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="pi05">π<sub>0.5</sub> <small>policy</small></button>
+                </div>
+            </div>
+            <div class="ctl">
+                <span class="ctl-name" id="ctl-cut">Stitch at</span>
+                <div class="case-tabs" role="radiogroup" aria-labelledby="ctl-cut" data-group="cut">
+                    <button type="button" role="radio" aria-checked="true" value="none">none <small>as released</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="h9">H<sub>9</sub> <small>mid-network</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="r17">R<sub>17</sub> <small>readout swap</small></button>
+                </div>
+            </div>
+            <!-- the third row depends on the cut: a prompt, a map, or a plain statement -->
+            <div class="ctl" data-for="none">
+                <span class="ctl-name" id="ctl-prompt">Prompt</span>
+                <div class="case-tabs" role="radiogroup" aria-labelledby="ctl-prompt" data-group="none">
+                    <button type="button" role="radio" aria-checked="true" value="default">default <small>all other scores</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="question" disabled>question <small>“What is in this image?”</small></button>
+                </div>
+            </div>
+            <div class="ctl" data-for="h9" hidden>
+                <span class="ctl-name" id="ctl-map">Through</span>
+                <div class="case-tabs" role="radiogroup" aria-labelledby="ctl-map" data-group="h9">
+                    <button type="button" role="radio" aria-checked="true" value="scalar">one scalar <small>rescale</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="procrustes">Procrustes <small>rotate</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="affine">affine <small>linear + offset</small></button>
+                </div>
+            </div>
+            <div class="ctl" data-for="r17" hidden>
+                <span class="ctl-name">Swap</span>
+                <span class="ctl-text" id="swap-text">PaliGemma-pt's block-17 state goes into π₀'s readout.</span>
+            </div>
+
+            <div class="case-stage"><div class="stitch" id="stitch-stage"></div></div>
+
+            <dl class="case-stats">
+                <div data-score="cider">
+                    <dt>CIDEr-D</dt>
+                    <dd data-value>0.0</dd>
+                    <dd class="track" aria-hidden="true"><i class="fill"></i><i class="also" hidden></i><i class="parent"></i></dd>
+                    <dd class="track-key" aria-hidden="true"><span></span></dd>
+                </div>
+                <div data-score="recall">
+                    <dt>CLIP R@1</dt>
+                    <dd data-value>0.1%</dd>
+                    <dd class="track" aria-hidden="true"><i class="fill"></i><i class="also" hidden></i><i class="parent"></i></dd>
+                    <dd class="track-key" aria-hidden="true"><span></span></dd>
+                </div>
+            </dl>
+
+            <p class="case-readout" aria-live="polite"><span class="sr-only" id="stitch-scores"></span><span id="stitch-verdict">As released, π₀ does not caption: 0.0 CIDEr-D, and CLIP almost never pairs its output with the right image.</span> <strong class="stitch-ask" id="stitch-ask">Blocks or readout? Cut the network to find out.</strong></p>
+        </div>
+        <figcaption>
+            Figure 1. The network that writes the caption, one box per language-model block. H₉ and R₁₇ can also be picked on the drawing.
+            Bars run from 0 to 125 for CIDEr-D and from 0 to 100% for R@1, and take the colour of the model that supplies the readout. The blue tick is PaliGemma-pt.
+        </figcaption>
+        </figure>
+
+        <h2>What the stitches show</h2>
+        <p>
+            <strong>π₀ is damaged upstream.</strong> On its own it scores 0.0 CIDEr-D, but its readout still works: fed PaliGemma-pt's states, it reaches <strong>47.1</strong> against the parent's 55.8.
+            The states are the problem. PaliGemma-pt gets 1.0 from π₀'s block-9 state with one scalar and 9.5 with a Procrustes map, and a linear object probe on π₀'s image tokens at that block scores <strong>36.8 mAP lower</strong> than on PaliGemma's.
+        </p>
+        <p>
+            <strong>π₀.₅ is the reverse.</strong> Its block-9 state needs only one scalar for PaliGemma-pt to caption from it at <strong>26.9</strong>, so the content is still there and still readable.
+            Its readout is what fails: fed PaliGemma-pt's states, it answers “Sub” for 1,496 of 1,500 images.
+            The failure also depends on the prompt. Asked “What is in this image?”, π₀.₅ on its own scores <strong>121.6</strong>.
+        </p>
+
+        <figure class="fig sub-wall">
+            <p class="sub-count">1,496 × Sub</p>
+            <div class="sub-cells" id="sub-cells" aria-hidden="true"></div>
+            <figcaption>
+                Figure 2. What π₀.₅'s readout answers when it is fed PaliGemma-pt's states, one cell for each of 1,500 images.
+                The four outlined blanks stand for the images that did not get “Sub”. Their number is measured; their positions are illustrative.
+            </figcaption>
+        </figure>
+
+        <h2>How to read a stitch</h2>
+        <dl class="stitch-defs">
+            <div>
+                <dt>H₉, the mid-network stitch</dt>
+                <dd>The policy runs blocks 0–9. Its state passes through a simple map into PaliGemma-pt, which runs blocks 10–17 and its own readout. A good caption means the policy's state still holds what the caption needs, in a form the parent can use.</dd>
+            </div>
+            <div>
+                <dt>The map</dt>
+                <dd>One scalar only rescales the state. Procrustes can also rotate it. An affine map allows any linear transform plus an offset. The simpler the map that works, the closer the policy has stayed to its parent.</dd>
+            </div>
+            <div>
+                <dt>R₁₇, the readout swap</dt>
+                <dd>PaliGemma-pt runs all 18 blocks and the policy supplies only the readout, the step that turns the last state into words. A good caption means that step survived fine-tuning.</dd>
+            </div>
+            <div>
+                <dt>The scores</dt>
+                <dd>CIDEr-D measures agreement with captions written by people. CLIP R@1 measures how often CLIP's first choice correctly matches caption and image.</dd>
+            </div>
+        </dl>
+
+        <h2 id="results-title">Results</h2>
+        <p>Selecting a row also sets the explorer above.</p>
+        <div class="table-scroll" role="region" aria-labelledby="results-title" tabindex="0">
+            <!-- The explorer reads its numbers from this table. To add a result, add a row with
+                 data-model, data-cut and data-option; its button in the explorer then turns on. -->
+            <table class="data-table" id="results">
+                <thead>
+                    <tr><th scope="col">Model</th><th scope="col">Setup</th><th scope="col">CIDEr-D</th><th scope="col">CLIP R@1</th></tr>
+                </thead>
+                <tbody>
+                    <tr data-model="pg" data-cut="none" data-option="default"><td>PaliGemma-pt</td><td>parent, as released</td><td data-col="cider">55.8</td><td data-col="recall">63.6%</td></tr>
+                    <tr class="group-start" data-model="pi0" data-cut="none" data-option="default"><td>π₀</td><td>as released</td><td data-col="cider">0.0</td><td data-col="recall">0.1%</td></tr>
+                    <tr data-model="pi0" data-cut="r17" data-option=""><td>π₀</td><td>R₁₇ readout swap</td><td data-col="cider">47.1</td><td data-col="recall">57.5%</td></tr>
+                    <tr data-model="pi0" data-cut="h9" data-option="scalar"><td>π₀</td><td>H₉ stitch, one scalar</td><td data-col="cider">1.0</td><td data-col="recall">0.5%</td></tr>
+                    <tr data-model="pi0" data-cut="h9" data-option="procrustes"><td>π₀</td><td>H₉ stitch, Procrustes</td><td data-col="cider">9.5</td><td data-col="recall">2.1%</td></tr>
+                    <tr><td>π₀</td><td>block-9 object probe, against PaliGemma</td><td colspan="2">−36.8 mAP</td></tr>
+                    <tr class="group-start" data-model="pi05" data-cut="none" data-option="default"><td>π₀.₅</td><td>as released</td><td data-col="cider">2.7 <span class="alt">masked</span><br>8.1 <span class="alt">unmasked</span></td><td data-col="recall">34.5%</td></tr>
+                    <tr data-model="pi05" data-cut="r17" data-option=""><td>π₀.₅</td><td>R₁₇ readout swap</td><td data-col="cider">0.0</td><td data-col="recall">—</td></tr>
+                    <tr data-model="pi05" data-cut="h9" data-option="scalar"><td>π₀.₅</td><td>H₉ stitch, one scalar</td><td data-col="cider">26.9</td><td data-col="recall">39.7%</td></tr>
+                    <tr data-model="pi05" data-cut="none" data-option="question"><td>π₀.₅</td><td>as released, asked “What is in this image?”</td><td data-col="cider">121.6</td><td data-col="recall">48.0%</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="note">
+            — means no value is given on this page. The last row uses a different prompt from the others, so its 121.6 should not be read as π₀.₅ beating its parent's 55.8.
+        </p>
+
+        <div class="panel">
+            <h3>Limitations</h3>
+            <ul>
+                <li><strong>COCO captioning only.</strong> The scores say nothing direct about other language abilities or other image sets.</li>
+                <li><strong>Linear readers.</strong> When a stitch or probe fails, a linear reader could not use the state. The information may still be there in a form that such a reader misses.</li>
+                <li><strong>Released checkpoints.</strong> We studied the published π₀ and π₀.₅ weights, so the results locate the failures but do not show which part of training caused them.</li>
+            </ul>
+        </div>
+
+        <h2 id="cite">Cite</h2>
+        <div class="bibtex-box">
+            <div class="bibtex-head"><span>BibTeX</span><button type="button" class="copy-btn" id="copy-bibtex">Copy</button></div>
+            <pre><code id="bibtex">@inproceedings{arbaz2026why,
+  title     = {Why does $\pi_0$ forget to speak? Model stitching locates different captioning failures in $\pi_0$ and $\pi_{0.5}$},
+  author    = {Arbaz, Raahim and Khalid, Muhammad Ibrahim and Khalid, Walid and Raza, Eury and Rafique, Daneyal and Khalid, Irtaza},
+  booktitle = {UniReps 2026 (NeurIPS Workshop), Extended Abstract Track},
+  year      = {2026},
+  url       = {https://openreview.net/forum?id=fflfLqnxZh}
+}</code></pre>
+        </div>
+        <p class="sr-only" id="copy-status" role="status"></p>
+        <p class="sr-only" id="hush-status" role="status"></p>
+    </main>
+
+    <footer class="footer">
+        <div class="wrap">
+            <span>© 2026 Muhammad Ibrahim Khalid</span>
+            <p class="colophon">
+                Set in Source Serif 4 and IBM Plex. Plain HTML, CSS and JS with no framework or build step; the diagram is drawn from code.
+                On this page <span class="is-hot">orange</span> marks the robot policy and <span class="is-cold">blue</span> marks PaliGemma. December 2026.
+            </p>
+        </div>
+    </footer>
+
+    <script src="../assets/js/pi0.js?v=2"></script>
+    <script src="../assets/js/main.js?v=6"></script>
+</body>
+</html>
