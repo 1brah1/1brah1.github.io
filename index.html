@@ -65,14 +65,14 @@
                 <p class="role">Final-year BEng Electronic Engineering, HKUST</p>
                 <div class="bio">
                     <p>
-                        I get large models to run when memory and latency are tight.
-                        That started with a vision-language model on an NVIDIA Jetson, then RAG squeezed into an 8 GB laptop GPU, and now LLM inference for models larger than VRAM.
+                        I work on getting large models to run when memory and latency are tight.
+                        It started with a vision-language model on an NVIDIA Jetson, then a RAG pipeline on an 8 GB laptop GPU. Now it's LLM inference for models that don't fit in VRAM.
                     </p>
                     <p>
-                        My final-year thesis with Prof. Zili Meng studies weight and KV-cache placement for LLM inference on wireless GPU infrastructure.
-                        I'm also a research intern at Gray Scrubs AI, working on generating rare, safety-critical events.
+                        My final-year thesis, with Prof. Zili Meng, is about where to keep the weights and KV cache when LLM inference runs on a GPU server over Wi-Fi.
+                        I'm also a research intern at Gray Scrubs AI, where I work on generating rare, safety-critical events.
                     </p>
-                    <p>I'm looking for research positions and master's programmes starting in 2027.</p>
+                    <p>For 2027, I'm looking for graduate engineering roles, research positions and master's programmes.</p>
                 </div>
                 <div class="links">
                     <a href="assets/Ibrahim_Khalid_CV.pdf">CV</a>
@@ -109,12 +109,12 @@
                         <h3>Hot/Cold Weight Swapping and KV-Cache Placement for LLM Inference on Wireless GPU Infrastructure</h3>
                         <p class="byline"><em>Final-year thesis</em> · advised by Prof. Zili Meng · 2026–2027 <span class="state">(in progress)</span></p>
                         <p>
-                            WiCi lets a mobile client run CUDA on a nearby GPU server over Wi-Fi. I'm designing the server-side memory policy for when the model and its KV cache exceed one H800's 80 GB:
-                            hot layers and live KV pages stay in VRAM, cold layers are prefetched from DRAM or NVMe while the current layer runs, and only tokens cross the wireless link.
+                            WiCi lets a mobile client run CUDA on a nearby GPU server over Wi-Fi. I'm designing the server-side memory policy for when the model and its KV cache don't fit in one H800's 80 GB.
+                            The plan is to keep hot layers and live KV pages in VRAM and prefetch cold layers from DRAM or NVMe while the current layer runs. Only tokens cross the wireless link.
                         </p>
                         <p class="lead-metric">
-                            <span class="figure" data-audit="TARGET" data-audit-note="The pass line set in my thesis proposal. It is a goal, not a result.">Target: ≥ 80%</span>
-                            of fully VRAM-resident decode speed, compared against FlexGen-style offload, measured as TTFT, p95 inter-token latency and tokens/s.
+                            <span class="figure" data-audit="TARGET" data-audit-note="This is the pass line from my thesis proposal. It's a goal, not a result.">Target: ≥ 80%</span>
+                            of the decode speed you'd get with everything in VRAM. I'll compare against FlexGen-style offload on TTFT, p95 inter-token latency and tokens/s.
                         </p>
                     </div>
                 </li>
@@ -129,10 +129,10 @@
                         <p class="byline">Raahim Arbaz, <strong>Muhammad Ibrahim Khalid</strong>, Walid Khalid, Eury Raza, Daneyal Rafique, Irtaza Khalid</p>
                         <p class="byline"><em>UniReps 2026 (NeurIPS Workshop), Extended Abstract</em> · Accepted</p>
                         <p>
-                            Fine-tuning a vision-language model into a robot policy can break its captioning. We use functional model stitching, with PaliGemma-3B as a fixed reader on pre-registered COCO splits, to find where.
-                            π₀'s readout still captions from PaliGemma's states (<span data-audit="MEASURED" data-audit-note="COCO captioning only. PaliGemma itself scores 55.8 CIDEr-D and 63.6% R@1."><strong class="metric">47.1 CIDEr-D</strong>, 57.5% R@1</span>), while its image tokens lose linearly decodable object content (<span data-audit="MEASURED" data-audit-note="Linear object probe at block 9, against PaliGemma. A linear probe can miss information stored in another form.">−36.8 mAP</span>), so the damage is upstream.
-                            π₀.₅ is the reverse: PaliGemma captions from π₀.₅'s block-9 state after a single scalar rescaling (<span data-audit="MEASURED" data-audit-note="COCO captioning only. PaliGemma itself scores 55.8 CIDEr-D and 63.6% R@1."><strong class="metric">26.9 CIDEr-D</strong>, 39.7% R@1</span>),
-                            while π₀.₅'s own head collapses (<span data-audit="MEASURED" data-audit-note="π₀.₅'s readout fed PaliGemma's states: it answers “Sub” for 1,496 of 1,500 images.">0.0 CIDEr-D</span>) and only captions under a question prompt (<span data-audit="MEASURED" data-audit-note="Uses a different prompt from the other scores, so it does not mean π₀.₅ beats PaliGemma's 55.8.">121.6 CIDEr-D</span>).
+                            Fine-tuning a vision-language model into a robot policy can break its captioning. To find out where it breaks, we used functional model stitching, with PaliGemma-3B as a fixed reader on pre-registered COCO splits.
+                            π₀'s readout can still caption from PaliGemma's states (<span data-audit="MEASURED" data-audit-note="COCO captioning only. PaliGemma itself scores 55.8 CIDEr-D and 63.6% R@1."><strong class="metric">47.1 CIDEr-D</strong>, 57.5% R@1</span>), but its image tokens lose linearly decodable object content (<span data-audit="MEASURED" data-audit-note="Linear object probe at block 9, compared with PaliGemma. A linear probe can miss information that's stored some other way.">−36.8 mAP</span>), so the damage is upstream.
+                            π₀.₅ fails the other way round. PaliGemma can caption from π₀.₅'s block-9 state after a single scalar rescaling (<span data-audit="MEASURED" data-audit-note="COCO captioning only. PaliGemma itself scores 55.8 CIDEr-D and 63.6% R@1."><strong class="metric">26.9 CIDEr-D</strong>, 39.7% R@1</span>),
+                            but π₀.₅'s own head collapses (<span data-audit="MEASURED" data-audit-note="This is π₀.₅'s readout reading PaliGemma's states. It answers “Sub” for 1,496 of 1,500 images.">0.0 CIDEr-D</span>) and only captions when it's prompted with a question (<span data-audit="MEASURED" data-audit-note="This one uses a different prompt from the other scores, so it doesn't mean π₀.₅ beats PaliGemma's 55.8.">121.6 CIDEr-D</span>).
                         </p>
                         <p class="item-links">
                             <a href="pi0/">interactive write-up</a><span class="sep" aria-hidden="true">/</span><a href="https://openreview.net/forum?id=fflfLqnxZh" target="_blank" rel="noopener noreferrer">paper (OpenReview)</a>
@@ -145,11 +145,11 @@
                     </div>
                     <div>
                         <h3>Generating Rare, Safety-Critical Events</h3>
-                        <p class="byline"><em>Research intern, Gray Scrubs AI</em> · Sep 2026 – present <span class="state" data-audit="UNDER REVIEW" data-audit-note="Submitted in November 2026. No decision yet, so this page shows no results from it.">(under review at CVPR 2027)</span></p>
+                        <p class="byline"><em>Research intern, Gray Scrubs AI</em> · Sep 2026 – present <span class="state" data-audit="UNDER REVIEW" data-audit-note="Submitted in November 2026. There's no decision yet, so I'm not showing any results from it here.">(under review at CVPR 2027)</span></p>
                         <p>
-                            Rare, safety-critical events are hard to capture, which makes them hard to learn from.
-                            I'm part of the research team at Gray Scrubs AI working on generating them.
-                            More detail once decisions are out.
+                            Rare, safety-critical events are hard to learn from because they're hard to capture in the first place.
+                            I'm on the research team at Gray Scrubs AI that's working on generating them.
+                            I'll add more here once decisions are out.
                         </p>
                     </div>
                 </li>
@@ -169,12 +169,12 @@
                         <h3><a href="jetson/">Real-Time Visual Question Answering for Low-Vision Navigation on a Jetson Orin NX</a></h3>
                         <p class="byline"><em>COMP4901D course project</em>, with Hashim · Mar – May 2026</p>
                         <p>
-                            A camera, a Jetson and a small vision-language model (SigLIP + Qwen2.5-0.5B) that answer crossing, stairs and obstacle questions out loud.
-                            I built the vision encoder, token pooling, the evaluation framework and all on-device benchmarking, plus CUDA/PyBind11 kernels for preprocessing.
+                            A camera, a Jetson and a small vision-language model (SigLIP + Qwen2.5-0.5B) that answer questions about crossings, stairs and obstacles out loud.
+                            I built the vision encoder, the token pooling, the evaluation framework and the CUDA/PyBind11 preprocessing kernels, and did all the on-device benchmarking.
                         </p>
                         <p class="lead-metric">
-                            <span class="figure" data-audit="MEASURED" data-audit-note="Mean on the Jetson itself, FP16, with answers capped at 4 tokens.">747 → 346 ms</span>
-                            mean on-device latency (2.2×) from pooling image tokens 576 → 36, while answers went from <span data-audit="SMALL-N" data-audit-note="Only 28 images, so this shows a direction, not a precise gain.">7 to 14 of 28 correct (25% → 50%)</span>.
+                            <span class="figure" data-audit="MEASURED" data-audit-note="Mean measured on the Jetson itself, in FP16, with answers capped at 4 tokens.">747 → 346 ms</span>
+                            mean on-device latency (2.2×) after pooling 576 image tokens down to 36. Accuracy went up too, from <span data-audit="SMALL-N" data-audit-note="It's only 28 images, so read this as a direction, not a precise gain.">7 to 14 of 28 correct (25% → 50%)</span>.
                         </p>
                         <p class="item-links">
                             <a href="jetson/">write-up</a><span class="sep" aria-hidden="true">/</span><a href="https://github.com/1brah1/VQA_Project-COMP4901D-" target="_blank" rel="noopener noreferrer">code</a><span class="sep" aria-hidden="true">/</span><a href="https://github.com/1brah1/jetson-vqa-cpp-extensions" target="_blank" rel="noopener noreferrer">CUDA extensions</a>
@@ -189,9 +189,9 @@
                         <h3><a href="https://github.com/1brah1/SignalProof" target="_blank" rel="noopener noreferrer">SignalProof: Auditing Equity Backtests for Look-Ahead Leakage</a></h3>
                         <p class="byline"><em>Independent project</em> · Aug 2026</p>
                         <p>
-                            A Hong Kong equity research lab that injects look-ahead leaks on purpose and audits every run with purged walk-forward validation, the Deflated Sharpe Ratio and the Probability of Backtest Overfitting.
-                            A local LLM writes the research memo from the metrics alone and never sees prices.
-                            Both injected leaks are flagged <strong class="metric" data-audit="SMALL-N" data-audit-note="Two leak types and one clean control, which scored PBO 0.50. The leaks were injected on purpose.">FAIL (PBO 0.90 and 0.66)</strong>; the clean pipeline gets WARN rather than a false pass.
+                            A research lab for Hong Kong equities that plants look-ahead leaks on purpose, then audits every run with purged walk-forward validation, the Deflated Sharpe Ratio and the Probability of Backtest Overfitting.
+                            A local LLM writes the research memo, but it only gets the metrics and never sees prices.
+                            Both planted leaks come back as <strong class="metric" data-audit="SMALL-N" data-audit-note="Two leak types and one clean control, which scored PBO 0.50. I planted the leaks on purpose.">FAIL (PBO 0.90 and 0.66)</strong>, and the clean pipeline gets a WARN rather than a false pass.
                         </p>
                         <p class="item-links"><a href="https://github.com/1brah1/SignalProof" target="_blank" rel="noopener noreferrer">code</a></p>
                     </div>
@@ -204,9 +204,9 @@
                         <h3>Automating Air-Ventilation Compliance (PNAP APP-152) in Autodesk Revit</h3>
                         <p class="byline"><em>LWK + Partners</em> · Jun – Aug 2026</p>
                         <p>
-                            A pyRevit extension (about 17,000 lines of Python) that runs Hong Kong's street-canyon and air-permeability checks on the live building model,
-                            including wind corridors that may bend by up to 15°, and draws the PASS/FAIL evidence into dedicated audit views.
-                            A typical run went from 10–30+ minutes to <strong class="metric" data-audit="MEASURED" data-audit-note="Typical range for low-zone runs. The code is proprietary, so it cannot be checked here.">30–90 seconds</strong> after I split the plane search into a cheap sweep and a full check on the best candidates.
+                            A pyRevit extension (about 17,000 lines of Python) that runs Hong Kong's street-canyon and air-permeability checks on the live building model.
+                            It handles wind corridors that bend by up to 15° and draws the PASS/FAIL evidence into separate audit views.
+                            A typical run went from 10–30+ minutes to <strong class="metric" data-audit="MEASURED" data-audit-note="Typical range for low-zone runs. The code is proprietary, so you can't check this one here.">30–90 seconds</strong> after I split the plane search into a cheap sweep and a full check on the best candidates.
                         </p>
                         <p class="item-links">proprietary code</p>
                     </div>
@@ -219,9 +219,9 @@
                         <h3><a href="https://github.com/1brah1/RAG_PROTOTYPE" target="_blank" rel="noopener noreferrer">Retrieval-Augmented Generation on an 8 GB Laptop GPU</a></h3>
                         <p class="byline"><em>Independent project</em> · Jun 2026</p>
                         <p>
-                            A RAG pipeline sized for an RTX 4060: embeddings run on the CPU so the full 8 GB goes to the language model,
-                            with one switch between a local 4-bit model and NVIDIA's hosted NIM behind the same response schema.
-                            Over 10 runs: <span data-audit="SMALL-N" data-audit-note="10 runs on each of 3 queries. Local speed ranged from 5.9 to 22.4 tokens/s depending on the query."><strong class="metric">14.94 tokens/s</strong> locally vs 33.66 tokens/s on NIM</span> (0.771 s to first token).
+                            A RAG pipeline built to fit an RTX 4060. Embeddings run on the CPU so the language model gets the full 8 GB,
+                            and one switch swaps the local 4-bit model for NVIDIA's hosted NIM without changing the response schema.
+                            Over 10 runs I got <span data-audit="SMALL-N" data-audit-note="10 runs on each of 3 queries. Local speed ranged from 5.9 to 22.4 tokens/s depending on the query."><strong class="metric">14.94 tokens/s</strong> locally vs 33.66 tokens/s on NIM</span> (0.771 s to first token).
                         </p>
                         <p class="item-links"><a href="https://github.com/1brah1/RAG_PROTOTYPE" target="_blank" rel="noopener noreferrer">code</a></p>
                     </div>
@@ -234,8 +234,8 @@
                         <h3><a href="https://1brah1.github.io/signed-area/" target="_blank" rel="noopener noreferrer">Signed Area: Linear Algebra as a Scroll-Driven Story</a></h3>
                         <p class="byline"><em>Independent project</em> · Jul 2026</p>
                         <p>
-                            One Canvas 2D scene in which the same particles move through orientation tests, convex hulls, SVD, PCA and softmax attention as you scroll.
-                            All of the math is implemented by hand (no Three.js) and unit-tested with Vitest.
+                            One Canvas 2D scene where the same particles move through orientation tests, convex hulls, SVD, PCA and softmax attention as you scroll.
+                            I wrote all the math by hand (no Three.js) and unit-tested it with Vitest.
                         </p>
                         <p class="item-links">
                             <a href="https://1brah1.github.io/signed-area/" target="_blank" rel="noopener noreferrer">live demo</a><span class="sep" aria-hidden="true">/</span><a href="https://github.com/1brah1/signed-area" target="_blank" rel="noopener noreferrer">code</a>
@@ -250,8 +250,8 @@
                         <h3>Smart Recycling Station on an STM32</h3>
                         <p class="byline"><em>ELEC3300 team project</em> · Spring 2026</p>
                         <p>
-                            A voice-activated sorting station: real-time audio capture with DMA, a live volume display on the LCD,
-                            and servo-driven sorting, all running on an STM32.
+                            A voice-activated sorting station that runs entirely on an STM32. It captures audio in real time with DMA,
+                            shows the volume live on the LCD and does the sorting with a servo.
                         </p>
                     </div>
                 </li>
@@ -265,30 +265,30 @@
                 <li><time datetime="2026-11">Nov 2026</time><span>Submitted our Gray Scrubs AI work on rare, safety-critical events for peer review.</span></li>
                 <li><time datetime="2026-09">Sep 2026</time><span>Started as a research intern at Gray Scrubs AI, working on generating rare, safety-critical events.</span></li>
                 <li><time datetime="2026-09-25">Sep 2026</time><span>Submitted my thesis proposal on weight and KV-cache placement for LLM inference, with HK$22,500 of compute funding on the HKUST SuperPOD.</span></li>
-                <li><time datetime="2026-08">Aug 2026</time><span>Released <a href="https://github.com/1brah1/SignalProof" target="_blank" rel="noopener noreferrer">SignalProof</a>, a backtest auditor that catches look-ahead leakage.</span></li>
-                <li><time datetime="2026-06">Jun 2026</time><span>Joined LWK + Partners to automate building-code compliance checks in Revit.</span></li>
-                <li><time datetime="2026-05">May 2026</time><span>Finished the <a href="jetson/">Jetson VQA project</a>: <span data-audit="MEASURED" data-audit-note="747 to 346 ms, mean on the Jetson, for 576 to 36 image tokens.">2.2× lower on-device latency</span> from token pooling alone.</span></li>
+                <li><time datetime="2026-08">Aug 2026</time><span>Released <a href="https://github.com/1brah1/SignalProof" target="_blank" rel="noopener noreferrer">SignalProof</a>, a tool that checks backtests for look-ahead leakage.</span></li>
+                <li><time datetime="2026-06">Jun 2026</time><span>Joined LWK + Partners to automate building-code checks in Revit.</span></li>
+                <li><time datetime="2026-05">May 2026</time><span>Finished the <a href="jetson/">Jetson VQA project</a> and got <span data-audit="MEASURED" data-audit-note="The mean on the Jetson went from 747 to 346 ms when I cut 576 image tokens to 36.">2.2× lower on-device latency</span> from token pooling alone.</span></li>
             </ul>
         </section>
 
         <section class="block" id="experience" aria-labelledby="experience-title">
             <h2 id="experience-title">Experience</h2>
             <ul class="exp">
-                <li><span class="org">Gray Scrubs AI · Research Intern</span><span class="when">Sep 2026 – present</span><span class="desc">Research on generating rare, safety-critical events. Co-author of a <a href="https://openreview.net/forum?id=fflfLqnxZh" target="_blank" rel="noopener noreferrer">UniReps 2026 paper</a> (NeurIPS workshop) locating where robot-policy fine-tuning breaks captioning in π₀ and π₀.₅.</span></li>
-                <li><span class="org">LWK + Partners · Workflow Automation Intern</span><span class="when">Jun – Aug 2026</span><span class="desc">PNAP APP-152 compliance automation in Revit, and a proof of concept connecting an AI agent to Revit 2024 over the Model Context Protocol.</span></li>
-                <li><span class="org">Gray Scrubs AI · Hardware Engineer Intern</span><span class="when">Mar – May 2026</span><span class="desc">Maintained the NVIDIA Jetson fleet used for multi-country pilots and paper experiments.</span></li>
-                <li><span class="org">SUSTAINALPHA · Core Engineer</span><span class="when">Feb – May 2026</span><span class="desc">Monte Carlo and mean-variance risk forecasting, and LLM news summarisation, for an HKSTP-backed risk platform.</span></li>
-                <li><span class="org">HKUST · Undergraduate Research (UROP)</span><span class="when">2026</span><span class="desc">Added Omi Glass support to the <a href="https://github.com/hkust-spark/xg-glass-sdk" target="_blank" rel="noopener noreferrer">xg-glass-sdk</a> (merged upstream), then surveyed GPU remoting and LLM offloading, which became my thesis topic.</span></li>
+                <li><span class="org">Gray Scrubs AI · Research Intern</span><span class="when">Sep 2026 – present</span><span class="desc">I work on generating rare, safety-critical events. Co-author of a <a href="https://openreview.net/forum?id=fflfLqnxZh" target="_blank" rel="noopener noreferrer">UniReps 2026 paper</a> (NeurIPS workshop) on where robot-policy fine-tuning breaks captioning in π₀ and π₀.₅.</span></li>
+                <li><span class="org">LWK + Partners · Workflow Automation Intern</span><span class="when">Jun – Aug 2026</span><span class="desc">Automated PNAP APP-152 checks in Revit and built a proof of concept that connects an AI agent to Revit 2024 over the Model Context Protocol.</span></li>
+                <li><span class="org">Gray Scrubs AI · Hardware Engineer Intern</span><span class="when">Mar – May 2026</span><span class="desc">Looked after the NVIDIA Jetson fleet used for multi-country pilots and paper experiments.</span></li>
+                <li><span class="org">SUSTAINALPHA · Core Engineer</span><span class="when">Feb – May 2026</span><span class="desc">Worked on Monte Carlo and mean-variance risk forecasting and LLM news summarisation for an HKSTP-backed risk platform.</span></li>
+                <li><span class="org">HKUST · Undergraduate Research (UROP)</span><span class="when">2026</span><span class="desc">Added Omi Glass support to the <a href="https://github.com/hkust-spark/xg-glass-sdk" target="_blank" rel="noopener noreferrer">xg-glass-sdk</a> (merged upstream), then surveyed GPU remoting and LLM offloading, which is where my thesis topic came from.</span></li>
             </ul>
         </section>
 
         <section class="block" aria-labelledby="other-title">
             <h2 id="other-title">Other projects</h2>
             <ul class="other">
-                <li><a href="https://1brah1.github.io/cs_stuff/ai-reviewer/">AI Document Reviewer</a>: FastAPI, React and SQLite app for LLM-assisted document review, deployed on AWS EC2.</li>
-                <li><a href="https://1brah1.github.io/cs_stuff/stock-portfolio.html">Stock analytics dashboard</a> <span class="note">(external demo)</span>: incremental yFinance ETL into SQLite with a Flask API and live charts.</li>
-                <li><a href="https://1brah1.github.io/cs_stuff/bluetooth_robot_car/website/index.html">Bluetooth robot car</a>: Arduino and an L298N motor driver, controlled from a React Native app.</li>
-                <li><a href="https://github.com/1brah1/cs_stuff" target="_blank" rel="noopener noreferrer">C++ hash table</a>: templated, and grows by linking larger tables instead of rehashing.</li>
+                <li><a href="https://1brah1.github.io/cs_stuff/ai-reviewer/">AI Document Reviewer</a>, a FastAPI, React and SQLite app for LLM-assisted document review, deployed on AWS EC2.</li>
+                <li><a href="https://1brah1.github.io/cs_stuff/stock-portfolio.html">Stock analytics dashboard</a> <span class="note">(external demo)</span> with an incremental yFinance ETL into SQLite, a Flask API and live charts.</li>
+                <li><a href="https://1brah1.github.io/cs_stuff/bluetooth_robot_car/website/index.html">Bluetooth robot car</a> built with an Arduino and an L298N motor driver, controlled from a React Native app.</li>
+                <li><a href="https://github.com/1brah1/cs_stuff" target="_blank" rel="noopener noreferrer">C++ hash table</a> that's templated and grows by linking larger tables instead of rehashing.</li>
             </ul>
         </section>
     </main>
@@ -299,8 +299,8 @@
         <div class="wrap">
             <span>© 2026 Muhammad Ibrahim Khalid</span>
             <p class="colophon">
-                Set in Source Serif 4 and IBM Plex. Plain HTML, CSS and JS with no framework or build step; the diagrams are drawn from code.
-                <span class="is-hot">Orange</span> marks what is hot: VRAM and headline numbers. <span class="is-cold">Blue</span> is cold: DRAM and links. December 2026.
+                Set in Source Serif 4 and IBM Plex. It's plain HTML, CSS and JS with no framework or build step, and the diagrams are drawn in code.
+                <span class="is-hot">Orange</span> means hot (VRAM and headline numbers). <span class="is-cold">Blue</span> means cold (DRAM and links). December 2026.
                 <span class="key-hint">Press <kbd>t</kbd> for theme.</span>
                 <button type="button" class="audit-toggle" id="audit-toggle">audit (a)</button>
             </p>
@@ -308,7 +308,7 @@
     </footer>
 
     <script src="assets/js/diagrams.js?v=6"></script>
-    <script src="assets/js/hero.js?v=6"></script>
+    <script src="assets/js/hero.js?v=7"></script>
     <script src="assets/js/main.js?v=6"></script>
 </body>
 </html>

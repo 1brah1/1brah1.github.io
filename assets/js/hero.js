@@ -111,7 +111,7 @@
 
         return {
             title: 'Plate III · The kerb',
-            caption: 'Illustrative: both walkers step off as they ask, at an assumed 1.2 m/s, drawn to scale and in real time. The answer times are means measured on the Jetson, before speech.',
+            caption: 'Both walkers step off as they ask, at an assumed 1.2 m/s, to scale and in real time. The scene is an illustration, but the answer times are means measured on the Jetson, before speech.',
             link: { text: 'Write-up', href: 'jetson/' },
             moving: function () { return walking; },
             advance: function (dt) {
@@ -240,7 +240,7 @@
 
         return {
             title: 'Plate I · Model stitching',
-            caption: 'Blue runs PaliGemma-3B’s weights, orange the robot policy’s. H₉ joins the two after block 9; R₁₇ swaps in only the policy’s head. Scores are for COCO captions.',
+            caption: 'Blue blocks run PaliGemma-3B’s weights and orange ones the robot policy’s. H₉ joins the two after block 9, and R₁₇ swaps in only the policy’s head. Scores are for COCO captions.',
             link: { text: 'Interactive write-up', href: 'pi0/' },
             moving: function () { return true; },
             advance: function (dt) { t = (t + Math.min(dt, 50)) % PERIOD; },
@@ -340,7 +340,7 @@
 
         return {
             title: 'Plate II · Decode loop',
-            caption: 'A wireless GPU decode loop: the design from my thesis in progress, not a measurement. The timing is only for reading.',
+            caption: 'The wireless GPU decode loop I’m designing for my thesis, which is still in progress. Nothing here is measured, and the timing is only set so you can follow it.',
             link: { text: 'About the thesis', href: '#research' },
             moving: function () { return true; },
             advance: function (dt) { t = (t + Math.min(dt, 50)) % PERIOD; },
