@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fine-grained Safety-Critical Event Generation · Muhammad Ibrahim Khalid</title>
+    <meta name="description" content="Interactive companion to our preprint: lift one photo to 3D, run the check an agent wrote, break the motion and repair it, and see where each clip's label comes from.">
+    <link rel="canonical" href="https://1brah1.github.io/rare-events/">
+    <meta property="og:type" content="article">
+    <meta property="og:url" content="https://1brah1.github.io/rare-events/">
+    <meta property="og:title" content="Fine-grained Safety-Critical Event Generation via a Vision-as-Inverse Graphics pipeline with Verifiable Feedback">
+    <meta property="og:description" content="From one photo and two sentences to a rare event and its look-alike, with labels measured in 3D. An interactive companion to arXiv:2612.47764.">
+    <meta property="og:site_name" content="Muhammad Ibrahim Khalid">
+    <meta name="twitter:card" content="summary">
+    <meta name="twitter:title" content="Fine-grained Safety-Critical Event Generation via a Vision-as-Inverse Graphics pipeline with Verifiable Feedback">
+    <meta name="twitter:description" content="From one photo and two sentences to a rare event and its look-alike, with labels measured in 3D. An interactive companion to arXiv:2612.47764.">
+    <meta name="theme-color" content="#FAF8F2" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#111316" media="(prefers-color-scheme: dark)">
+    <script>
+        try {
+            var saved = localStorage.getItem('ibr-theme');
+            if (saved === 'light' || saved === 'dark') document.documentElement.setAttribute('data-theme', saved);
+        } catch (e) {}
+    </script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/css/site.css?v=6">
+    <style>
+        /* Only this page: the pipeline explorer and the detector scores.
+           Orange always means "the event" here and blue "the look-alike", so a selected button is
+           inked in the text colour instead of the site's usual orange. Red is a failed check. */
+
+        .authors { font-size: 0.95rem; }
+        .case .authors + .meta { margin-top: 0.4rem; }
+        .case h1 .subtitle { display: block; margin-top: 0.7rem; font-size: 1.45rem; font-weight: 500; line-height: 1.3; letter-spacing: -0.008em; color: var(--text-2); }
+        .whole { white-space: nowrap; }
+        .key-cold { color: var(--accent); font-weight: 500; }
+        .key-hot { color: var(--hot); font-weight: 500; }
+        .key-warn { color: var(--warn); font-weight: 500; }
+        .fig > .case-explorer { margin: 0; }
+
+        .case-tabs button[aria-checked="true"] { color: var(--text); border-bottom-color: var(--text); }
+        .case-tabs button small { display: block; margin-top: 0.15rem; font-family: var(--font-sans); font-size: 0.72rem; font-weight: 400; }
+
+        /* the five steps, and the loop from step 4 back to step 3 */
+        .steps { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; padding: 0; }
+        .case-tabs.steps button { min-width: 0; min-height: 3.25rem; padding: 0.3rem 0.15rem; font-size: 0.95rem; }
+        .loop { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); padding: 0.35rem 0 0.3rem; font-size: 0.78rem; line-height: 1.35; color: var(--muted); }
+        .loop-arrow { position: relative; grid-column: 3 / 5; height: 0.6rem; margin: 0 25%; border: 1px dashed currentColor; border-top: 0; }
+        .loop-arrow::before { content: ""; position: absolute; left: -4px; top: -1px; width: 7px; height: 7px; border: solid currentColor; border-width: 1.5px 0 0 1.5px; transform: rotate(45deg); transform-origin: center; }
+        .loop-text { grid-column: 2 / 6; text-align: center; }
+        .loop.is-failing { color: var(--warn); }
+        .loop.is-failing .loop-arrow { border-style: solid; border-top: 0; }
+
+        /* one labelled row per question; every step has two of them, so the drawing stays put */
+        .ctl { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: center; min-height: 3.1rem; padding-left: 1rem; }
+        .ctl[hidden] { display: none; }
+        .ctl-name { font-size: 0.8rem; color: var(--muted); }
+        .ctl .case-tabs button { min-height: 3rem; text-align: left; }
+        .ctl-text { padding: 0.35rem 1rem 0.35rem 1.1rem; font-size: 0.85rem; line-height: 1.4; color: var(--text-2); }
+        .ctl .dial { padding: 0 1rem 0 1.1rem; }
+
+        .scene { aspect-ratio: 660 / 392; touch-action: pan-y; }
+        .scene.can-turn { cursor: grab; }
+        .scene.is-turning { cursor: grabbing; }
+        .scene svg { -webkit-user-select: none; user-select: none; }
+        .scene .face { fill: var(--surface); stroke: var(--muted); stroke-width: 1; stroke-linejoin: round; }
+        .scene .grid { stroke: var(--rule); stroke-width: 1; fill: none; }
+        .scene .ghost { stroke: var(--rule-strong); stroke-width: 1; fill: none; }
+        .scene .limb-gap { stroke: var(--bg); stroke-linecap: round; }
+        .scene .limb { stroke-linecap: round; }
+        .scene .limb.is-hot { stroke: var(--hot); }
+        .scene .limb.is-cold { stroke: var(--accent); }
+        .scene .limb.is-plain { stroke: var(--muted); }
+        .scene .limb.is-warn { stroke: var(--warn); }
+        .scene .dots { fill: none; stroke: currentColor; stroke-linecap: round; }
+        .scene .dots.is-room { stroke: var(--muted); }
+        .scene .dots.is-faint { opacity: 0.28; }
+        .scene .curve { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+        .scene .curve.is-hot { stroke: var(--hot); }
+        .scene .curve.is-cold { stroke: var(--accent); }
+        .scene .curve.is-sketch { stroke-width: 1.5; stroke-dasharray: 2 4; }
+        .scene .knob { stroke: var(--bg); stroke-width: 2; }
+        .scene .knob.is-hot { fill: var(--hot); }
+        .scene .knob.is-cold { fill: var(--accent); }
+        .scene .halo { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+
+        /* sliders: a hairline and a square thumb */
+        .dials { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0 1.5rem; padding: 0.35rem 1rem; }
+        .dial { display: grid; grid-template-columns: auto minmax(0, 1fr) 4.2rem; align-items: center; gap: 0.7rem; min-height: 2.5rem; font-size: 0.8rem; color: var(--muted); }
+        .dial output { font-family: var(--font-mono); font-size: 0.8rem; text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; color: var(--text-2); }
+        .dial input { appearance: none; -webkit-appearance: none; width: 100%; height: 1.75rem; margin: 0; background: none; cursor: pointer; }
+        .dial input::-webkit-slider-runnable-track { height: 1px; background: var(--rule-strong); }
+        .dial input::-moz-range-track { height: 1px; background: var(--rule-strong); }
+        .dial input::-webkit-slider-thumb { -webkit-appearance: none; width: 0.8rem; height: 1.15rem; margin-top: -0.55rem; border: 1px solid var(--bg); border-radius: 1px; background: var(--text); }
+        .dial input::-moz-range-thumb { width: 0.8rem; height: 1.15rem; border: 1px solid var(--bg); border-radius: 1px; background: var(--text); }
+        .dial input:disabled { cursor: default; }
+        .dial input:disabled::-webkit-slider-thumb { background: var(--rule-strong); }
+        .dial input:disabled::-moz-range-thumb { background: var(--rule-strong); }
+
+        .case-stats.is-three { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .case-stats.is-three dd { font-size: 1.25rem; }
+        .case-stats.is-three small { display: block; line-height: 1.35; min-height: 1.35em; }
+
+        .case .case-readout { min-height: 6.1rem; }
+        .case-readout b { font-weight: 600; color: var(--text); }
+
+        .walk { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 1rem; padding: 0 0.5rem; }
+        .walk button {
+            appearance: none;
+            min-height: 44px;
+            padding: 0 0.5rem;
+            border: 0;
+            border-radius: 0;
+            background: none;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            color: var(--text-2);
+            cursor: pointer;
+            text-decoration: underline;
+            text-decoration-color: transparent;
+            text-decoration-thickness: 1px;
+            text-underline-offset: 0.25em;
+            transition: color var(--ease), text-decoration-color var(--ease);
+        }
+        .walk button:hover { text-decoration-color: currentColor; }
+        .walk button:focus-visible { outline-offset: -3px; }
+        .walk button:disabled { opacity: 0.5; cursor: default; text-decoration-color: transparent; }
+        .walk .is-next { margin-left: auto; font-weight: 500; color: var(--text); }
+        .walk .is-next.is-fix { color: var(--warn); }
+
+        /* detector scores: one dot per source on a shared scale, with a stem back to guessing */
+        .scores { padding: 0.9rem 1rem 0.5rem; background: var(--bg); list-style: none; }
+        .case .scores li { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr) 3rem; align-items: center; gap: 0.75rem; min-height: 1.9rem; font-size: 0.88rem; line-height: 1.3; color: var(--text-2); }
+        .case .scores li.is-ours { font-weight: 600; color: var(--text); }
+        .case .scores li.is-off { color: var(--muted); }
+        .scores .lane { position: relative; height: 1.9rem; }
+        .scores .lane i { position: absolute; display: block; }
+        .scores .chance { top: 0; bottom: 0; width: 1px; background: var(--rule-strong); }
+        .scores .stem { top: 50%; height: 2px; margin-top: -1px; background: var(--muted); transition: left 0.28s ease-out, width 0.28s ease-out; }
+        .scores .dot { top: 50%; width: 0.7rem; height: 0.7rem; margin: -0.35rem 0 0 -0.35rem; border-radius: 50%; background: var(--muted); transition: left 0.28s ease-out; }
+        .scores .is-ours .stem, .scores .is-ours .dot { background: var(--text); }
+        .scores .is-real .stem { background: var(--rule-strong); }
+        .scores .is-real .dot { border: 2px solid var(--text); background: var(--bg); }
+        .scores .is-off .stem, .scores .is-off .dot { display: none; }
+        .scores .value { font-family: var(--font-mono); font-size: 0.85rem; text-align: right; font-variant-numeric: tabular-nums; }
+        .case .scores li.axis { min-height: 1.3rem; font-size: 0.75rem; color: var(--muted); }
+        .scores .axis .lane { height: 1.3rem; }
+        .scores .axis .lane span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+        #score-explorer .case-readout { min-height: 4.6rem; }
+
+        #settings th, #settings td { text-align: left; vertical-align: top; }
+        #settings th:last-child, #settings td:last-child { text-align: right; white-space: nowrap; }
+        #scores-table td:first-child { white-space: nowrap; }
+        #scores-table .is-on { color: var(--text); background: var(--surface); background: color-mix(in srgb, var(--text) 7%, transparent); }
+        #scores-table tr.ours td { font-weight: 600; color: var(--text); }
+
+        @media (max-width: 700px) {
+            .scene { aspect-ratio: 340 / 282; max-width: 30rem; margin: 0 auto; }
+        }
+        @media (max-width: 560px) {
+            .ctl { grid-template-columns: minmax(0, 1fr); align-content: center; min-height: 4.6rem; padding: 0.5rem 0 0; }
+            .ctl-name { padding: 0 0.85rem; line-height: 1.2; }
+            .ctl-text { padding: 0.2rem 0.85rem 0.5rem; }
+            .ctl .dial { padding: 0 0.85rem; }
+            .ctl .case-tabs button { padding: 0.2rem 0.5rem; }
+            .case-tabs.steps button { font-size: 0.85rem; }
+            .case-tabs.steps button small { font-size: 0.68rem; }
+            .dials { grid-template-columns: minmax(0, 1fr); padding: 0.35rem 0.85rem; }
+            .walk { padding: 0 0.35rem; }
+            .walk .is-next { order: -1; flex-basis: 100%; text-align: right; }
+            .case-stats.is-three > div { padding: 0.6rem 0.6rem 0.65rem 0.85rem; }
+            .case-stats.is-three dd { font-size: 1.05rem; }
+            .case-stats.is-three small { min-height: 2.7em; }
+            .case .case-readout { min-height: 9.4rem; padding-left: 0.85rem; padding-right: 0.85rem; }
+            .case .scores li { grid-template-columns: minmax(0, 1fr) 3rem; gap: 0 0.75rem; padding-bottom: 0.25rem; }
+            .case .scores li .lane { grid-column: 1 / -1; grid-row: 2; height: 1rem; }
+            .case .scores li.axis .name, .case .scores li.axis .value { display: none; }
+            #score-explorer .case-readout { min-height: 7.4rem; }
+        }
+        @media print {
+            .ctl, .dials, .walk { display: none; }
+            .case-explorer, .bibtex-box { break-inside: avoid; }
+        }
+    </style>
+    <noscript><style>figure.fig, .copy-btn { display: none; }</style></noscript>
+    <link rel="icon" type="image/svg+xml" href="../assets/favicon.svg">
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "ScholarlyArticle",
+        "headline": "Fine-grained Safety-Critical Event Generation via a Vision-as-Inverse Graphics pipeline with Verifiable Feedback",
+        "url": "https://1brah1.github.io/rare-events/",
+        "sameAs": ["https://arxiv.org/abs/2612.47764", "https://doi.org/10.48550/arXiv.2612.47764"],
+        "inLanguage": "en",
+        "datePublished": "2026-12-30",
+        "creativeWorkStatus": "Preprint",
+        "author": [
+            { "@type": "Person", "name": "Raahim Arbaz" },
+            { "@type": "Person", "name": "Walid Khalid" },
+            { "@type": "Person", "name": "Muhammad Ibrahim Khalid", "url": "https://1brah1.github.io/" },
+            { "@type": "Person", "name": "Daneyal Rafique" },
+            { "@type": "Person", "name": "Irtaza Khalid" }
+        ]
+    }
+    </script>
+</head>
+<body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <header class="topbar">
+        <div class="wrap">
+            <a href="../" class="brand">Muhammad Ibrahim Khalid</a>
+            <nav class="topnav" aria-label="Main">
+                <a href="../#research">Research</a>
+                <a href="../#projects">Projects</a>
+                <a href="../#experience">Experience</a>
+                <a href="../assets/Ibrahim_Khalid_CV.pdf">CV</a>
+                <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch between light and dark">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <main class="case" id="main" tabindex="-1">
+        <a class="back" href="../#research">← All research</a>
+
+        <h1>Fine-grained <span class="whole">Safety-Critical</span> Event Generation <span class="subtitle">via a Vision-as-Inverse Graphics pipeline with Verifiable Feedback</span></h1>
+        <p class="authors">Raahim Arbaz, Walid Khalid, <strong>Muhammad Ibrahim Khalid</strong>, Daneyal Rafique, Irtaza Khalid</p>
+        <div class="meta">
+            <span>Gray Scrubs AI · Preprint, Dec 2026 <span data-audit="UNDER REVIEW" data-audit-note="The preprint is public, but it hasn't been peer reviewed yet. Every result on this page is from the arXiv version.">(under review)</span></span>
+            <span><a href="https://arxiv.org/abs/2612.47764" target="_blank" rel="noopener noreferrer">arXiv:2612.47764</a> / <a href="https://arxiv.org/pdf/2612.47764" target="_blank" rel="noopener noreferrer">PDF</a> / <a href="#cite">BibTeX</a></span>
+        </div>
+
+        <p class="lead">
+            A bad fall or a break in a sterile field is costly when it happens, and real examples are rare, so there's little to train a detector on.
+            We generate the missing clips. From one photo and two sentences, an agent rebuilds the scene in 3D, stages the event and a harmless look-alike, and measures in 3D whether and when the event happened. That measurement becomes the label.
+        </p>
+
+        <h2 id="explorer">Run one pair through the pipeline</h2>
+        <p>
+            This is the falls example from the paper, redrawn so you can take it apart. You start on F2, an attempt that failed, and your job is to get an <span class="key-hot">event</span> and a <span class="key-cold">look-alike</span> past the check.
+            The motions marked “sketch” are failures we added here to show what each rule catches.
+        </p>
+
+        <noscript>
+            <p class="note">The explorer needs JavaScript. In short, the pipeline goes like this:</p>
+            <ol class="timeline">
+                <li><span>1. Lift</span><div>One photo becomes a 3D scene in metres: MoGe-2 for depth, SAM 3.1 for segments, GEM-X for bodies.</div></li>
+                <li><span>2. Check</span><div>Before any motion exists, the agent writes the code that will decide the label.</div></li>
+                <li><span>3. Move</span><div>Kimodo turns the agent's text into 3D motion. Objects are moved by code.</div></li>
+                <li><span>4. Verify</span><div>The check runs on every attempt. F2 is a fall, but through the seat and floor, so it goes back to step 3. F8 and its look-alike L2 pass.</div></li>
+                <li><span>5. Film</span><div>Blender draws a plain render through the photo's camera, and SCAIL-2 makes it photoreal.</div></li>
+            </ol>
+        </noscript>
+        <figure class="fig">
+        <div class="case-explorer" id="event-explorer">
+            <div class="case-tabs steps" role="radiogroup" aria-label="Pipeline step" data-group="stage">
+                <button type="button" role="radio" aria-checked="true" value="lift">Lift <small>1 · to 3D</small></button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" value="check">Check <small>2 · write it</small></button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" value="move">Move <small>3 · stage it</small></button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" value="verify">Verify <small>4 · run it</small></button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" value="film">Film <small>5 · render it</small></button>
+            </div>
+            <div class="loop" id="loop" aria-hidden="true">
+                <span class="loop-arrow"></span>
+                <span class="loop-text" id="loop-text">if it fails, fix the motion</span>
+            </div>
+
+            <!-- step 1 -->
+            <div class="ctl" data-for="lift">
+                <span class="ctl-name" id="ctl-layer">Show</span>
+                <div class="case-tabs" role="radiogroup" aria-labelledby="ctl-layer" data-group="layer">
+                    <button type="button" role="radio" aria-checked="true" value="points">points <small>every pixel, lifted</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="solids">solids <small>boxes and a body</small></button>
+                </div>
+            </div>
+            <div class="ctl" data-for="lift">
+                <span class="ctl-name">Given</span>
+                <span class="ctl-text">One photo from a fixed camera, and a sentence each for the event and the look-alike.</span>
+            </div>
+            <!-- step 2 -->
+            <div class="ctl" data-for="check" hidden>
+                <span class="ctl-name">Returns</span>
+                <span class="ctl-text">Did it happen, when did it start, when did it end, and the numbers measured on the way.</span>
+            </div>
+            <div class="ctl" data-for="check" hidden>
+                <span class="ctl-name" aria-hidden="true">Try it</span>
+                <label class="dial"><span>floor line</span><input type="range" id="dial-line" min="0.05" max="1" step="0.01" value="0.25"><output id="out-line" for="dial-line">0.25 m</output></label>
+            </div>
+            <!-- steps 3, 4 and 5 -->
+            <div class="ctl" data-for="move verify film" hidden>
+                <span class="ctl-name" id="ctl-clip">Clip</span>
+                <div class="case-tabs" role="radiogroup" aria-labelledby="ctl-clip" data-group="clip">
+                    <button type="button" role="radio" aria-checked="true" value="event">event <small>must happen</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="look">look-alike <small>must not happen</small></button>
+                </div>
+            </div>
+            <div class="ctl" data-for="move verify" data-clip="event" hidden>
+                <span class="ctl-name" id="ctl-event">Motion</span>
+                <div class="case-tabs" role="radiogroup" aria-labelledby="ctl-event" data-group="event">
+                    <button type="button" role="radio" aria-checked="true" value="f2">F2 <small>failed attempt</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="sit">stays put <small>sketch</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="hidden">hidden <small>sketch</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="f8">F8 <small>repaired</small></button>
+                </div>
+            </div>
+            <div class="ctl" data-for="move verify" data-clip="look" hidden>
+                <span class="ctl-name" id="ctl-look">Motion</span>
+                <div class="case-tabs" role="radiogroup" aria-labelledby="ctl-look" data-group="look">
+                    <button type="button" role="radio" aria-checked="true" value="topple">topples <small>sketch</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="sink">sinks in <small>sketch</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="l2">L2 <small>passed</small></button>
+                </div>
+            </div>
+            <div class="ctl" data-for="film" hidden>
+                <span class="ctl-name" id="ctl-film">Show</span>
+                <div class="case-tabs" role="radiogroup" aria-labelledby="ctl-film" data-group="film">
+                    <button type="button" role="radio" aria-checked="true" value="guide">guide <small>plain render</small></button>
+                    <button type="button" role="radio" aria-checked="false" tabindex="-1" value="clip">clip <small>photoreal</small></button>
+                </div>
+            </div>
+
+            <div class="case-stage"><div class="scene" id="scene"></div></div>
+
+            <div class="dials">
+                <label class="dial"><span>Time</span><input type="range" id="dial-time" min="0" max="5" step="0.05" value="0"><output id="out-time" for="dial-time">0.0 s</output></label>
+                <label class="dial"><span>Camera</span><input type="range" id="dial-yaw" min="-60" max="60" step="1" value="0"><output id="out-yaw" for="dial-yaw">0°</output></label>
+            </div>
+
+            <dl class="case-stats is-three" id="stats">
+                <div><dt>Input</dt><dd>1 photo</dd></div>
+                <div><dt>Scale</dt><dd>× 1.15</dd></div>
+                <div><dt>Floor grid</dt><dd>1 m</dd></div>
+            </dl>
+
+            <p class="case-readout" id="readout" aria-live="polite">Every dot is a pixel of the photo, pushed back to where it sits in the room.</p>
+
+            <div class="walk">
+                <button type="button" id="step-back" disabled>← Back</button>
+                <button type="button" id="play">Play</button>
+                <button type="button" class="is-next" id="step-next">Write the check →</button>
+            </div>
+        </div>
+        <figcaption>
+            Figure 1. The paper's falls run, redrawn in code. The sentences, constants, prompts, printed heights and fall times are from its Figures 1 and 2, and the solid height curves are traced from Figure 1.
+            The room and the mannequin's poses are our drawing. So is F2's motion, which the paper describes but doesn't show. Pass and fail come from a small check that runs on that drawing as you watch. <span class="key-hot">Orange</span> is the event, <span class="key-cold">blue</span> the look-alike and <span class="key-warn">red</span> a failure.
+            The paper picked this run by hand, so don't read it as typical.
+        </figcaption>
+        </figure>
+
+        <h2>Why measure the label in 3D</h2>
+        <p>
+            A clip made from a prompt only carries the prompt's word for what's in it. If the model ignores half the sentence, the label is wrong and nobody finds out.
+            So we ask the agent, Claude Opus 5.5 in the main setup, to write the test first. Before it generates any motion, it writes code that reads the 3D scene and the motion and returns whether the event happened, when it started and ended, and the measurements behind that answer. It picks what to measure and where to draw the line.
+        </p>
+        <p>
+            <strong>The test can't be bent to fit.</strong> When an attempt fails, the agent may change the plan, placement, timing, pose, motion or scene, but not the check, because a loop that edits its own test could pass anything. The one exception is a check that's actually wrong. Then it has to say what was wrong and rerun the fixed version on every earlier attempt.
+        </p>
+        <p>
+            <strong>A right label isn't enough.</strong> The event, or its absence, has to be visible from the photo's camera, and nothing may pass into a body, an object or the floor. Where contact and forces matter, rigid bodies can be simulated in PhysX through Isaac Lab, and the contact forces become measurements too.
+        </p>
+        <p>
+            <strong>The video model has no say in it.</strong> The check reads the scene and the motion, never the finished clip. So a label describes the 3D scene, and the pixels can still get it wrong. In a separate check of 25 clips of each kind per setting, our event clips <span data-audit="SMALL-N" data-audit-note="25 event clips per setting. Look-alikes were read as events in 12% of falls, 8% of operating-room clips and none of the pats.">failed to show the event</span> 8% of the time on falls and pushes, and 16% in the operating room. That check was done by Claude Opus 5.5, the same model that drives the agent.
+        </p>
+
+        <h2 id="settings-title">One agent, three settings</h2>
+        <p>
+            The same prompt and tools cover all three, and no label rule or threshold was written by hand for any of them. Only the photoreal tool was extended, so that it can handle two people at once.
+        </p>
+        <div class="table-scroll" role="region" aria-labelledby="settings-title" tabindex="0">
+            <table class="data-table" id="settings">
+                <thead>
+                    <tr><th scope="col">Setting</th><th scope="col">Event</th><th scope="col">Look-alike</th><th scope="col">Labelled pairs</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>Falls</td><td>a person falls</td><td>they sit, kneel or squat</td><td><span data-audit="MEASURED" data-audit-note="Start frames that came back with a check-labelled pair. We then keep only the clips whose final label agrees with their sentence.">119 of 120</span></td></tr>
+                    <tr><td>Operating room</td><td>a hand touches the instrument table, drape or operating table</td><td>it misses by about a forearm's length</td><td><span data-audit="MEASURED" data-audit-note="Starts are views from one camera of 12 MM-OR recordings, in which real surgeons operate on a knee model.">64 of 65</span></td></tr>
+                    <tr><td>Push or pat</td><td>a push sends the other person back</td><td>a pat leaves them in place</td><td><span data-audit="SMALL-N" data-audit-note="25 idle frames from 8 PKU-MMD recordings, all in one lab room.">25 of 25</span></td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <h2 id="results">Do the clips teach a detector anything?</h2>
+        <p>
+            For each source of clips, we trained the same small head on a frozen backbone using only that source, then tested it on real video it hadn't seen. An AUROC of 0.5 is guessing. Our agent's clips come out highest of any generated source on all five tests, but the lead is only clear on the two falls tests.
+        </p>
+        <figure class="fig">
+        <div class="case-explorer" id="score-explorer">
+            <div class="case-tabs" role="radiogroup" aria-label="Test" data-group="test">
+                <button type="button" role="radio" aria-checked="true" value="wild">falls <small>in the wild</small></button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" value="indoor">falls <small>staged, indoors</small></button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" value="orall">OR breach <small>against all frames</small></button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" value="ormiss">OR breach <small>against near misses</small></button>
+                <button type="button" role="radio" aria-checked="false" tabindex="-1" value="push">push or pat <small>two people</small></button>
+            </div>
+            <ol class="scores" id="scores"></ol>
+            <p class="case-readout" id="score-readout" aria-live="polite"></p>
+        </div>
+        <figcaption>
+            Figure 2. AUROC on real held-out video for a detector trained on each source alone, from the paper's Table 1. The vertical rule is 0.5, guessing. The hollow dot is a detector trained on real clips.
+        </figcaption>
+        </figure>
+        <div class="table-scroll" role="region" aria-label="AUROC by training source and test" tabindex="0">
+            <!-- Figure 2 reads its numbers from this table -->
+            <table class="data-table" id="scores-table">
+                <thead>
+                    <tr><th scope="col">Trained on</th><th scope="col" data-test="wild">Falls, wild</th><th scope="col" data-test="indoor">Falls, indoor</th><th scope="col" data-test="orall">OR, all</th><th scope="col" data-test="ormiss">OR, near miss</th><th scope="col" data-test="push">Push or pat</th></tr>
+                </thead>
+                <tbody>
+                    <tr><td>GenHSI-style</td><td>0.687</td><td>0.823</td><td>0.525</td><td>0.499</td><td>0.753</td></tr>
+                    <tr><td>OF-Syn</td><td>0.759</td><td>0.789</td><td>—</td><td>—</td><td>—</td></tr>
+                    <tr><td>Direct diffusion</td><td>0.662</td><td>0.749</td><td>0.556</td><td>0.438</td><td>0.946</td></tr>
+                    <tr><td>VIGA variant</td><td>0.627</td><td>0.812</td><td>0.499</td><td>0.546</td><td>0.925</td></tr>
+                    <tr><td>Ours, fixed rules</td><td>0.790</td><td>0.810</td><td>0.570</td><td>0.538</td><td>—</td></tr>
+                    <tr class="ours"><td>Ours, agent</td><td>0.796</td><td>0.894</td><td>0.630</td><td>0.666</td><td>0.955</td></tr>
+                    <tr data-real><td>Real clips</td><td>0.863</td><td>0.879</td><td>—</td><td>—</td><td>0.974</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="note">
+            — means that source wasn't run, or has no real breaches to train on. GenHSI-style is our re-implementation of GenHSI. OF-Syn is OmniFall's synthetic set. Direct diffusion is Wan2.2 image-to-video.
+            VIGA is an earlier vision-as-inverse-graphics agent by Yin et al. whose code-render-inspect loop we build on. The baseline here is our own variant of it, not their published system. “Fixed rules” is our earlier setup, with hand-set rules for the label.
+        </p>
+        <p>
+            <strong>The gain on falls is mostly the label.</strong> On the same agent clips, the check's event times clearly beat labelling the whole clip, on both falls tests. Once every source is timed by one shared rule, the other generators' clips train about as well as ours. So the 3D check is adding better labels, not better pixels.
+        </p>
+        <p>
+            <strong>The operating room is still hard.</strong> Every detector there is closer to chance than on falls. Ours scores highest, but its margin over the strongest outside baseline is within noise.
+        </p>
+        <p>
+            <strong>Picture quality is level, not ahead.</strong> Up close, on DINOv3 patch statistics, our clips are on par with the other generators. Judged as whole videos they're close on falls and behind in the operating room, where they also move the least.
+        </p>
+
+        <div class="panel">
+            <h3>Limitations</h3>
+            <ul>
+                <li><strong>The agent marks its own work.</strong> It writes and refines its own event check, which needs an independent audit. Stored fall checks gave the same output in <span data-audit="MEASURED" data-audit-note="Falls only. Not every check could be re-run, including the ones for the operating room.">93 of 98 re-runs</span>, and the operating-room checks couldn't be re-run. For some flagged fall clips, the first version of the check disagrees with the label on the shipped clip.</li>
+                <li><strong>Small human validation.</strong> The label checks by people are few, and the authors did them. The realism claim rests on finding no visible faults in <span data-audit="SMALL-N" data-audit-note="6 agent clips per domain, marked blind, on falls and in the operating room only.">a small blind study</span>, not on leading every quality metric.</li>
+                <li><strong>Metres are an estimate.</strong> Depth comes from a network. In the operating room it's off from a Kinect by a median of <span data-audit="MEASURED" data-audit-note="Against MM-OR's Kinect depth.">0.44 m, or 0.13 m after rescaling</span>.</li>
+                <li><strong>A closed model.</strong> The agent runs on a proprietary LLM, which limits how well others can reproduce this. An open-model version is the natural next step.</li>
+                <li><strong>One photo, one fixed camera.</strong> Occlusion is a real limit from a single view. Building the scene from several calibrated cameras is future work.</li>
+            </ul>
+        </div>
+
+        <h2 id="cite">Cite</h2>
+        <div class="bibtex-box">
+            <div class="bibtex-head"><span>BibTeX</span><button type="button" class="copy-btn" id="copy-bibtex">Copy</button></div>
+            <pre><code id="bibtex">@misc{arbaz2026finegrained,
+  title         = {Fine-grained Safety-Critical Event Generation via a Vision-as-Inverse Graphics pipeline with Verifiable Feedback},
+  author        = {Arbaz, Raahim and Khalid, Walid and Khalid, Muhammad Ibrahim and Rafique, Daneyal and Khalid, Irtaza},
+  year          = {2026},
+  eprint        = {2612.47764},
+  archivePrefix = {arXiv},
+  primaryClass  = {cs.CV},
+  url           = {https://arxiv.org/abs/2612.47764},
+  note          = {Preprint, under review}
+}</code></pre>
+        </div>
+        <p class="sr-only" id="copy-status" role="status"></p>
+    </main>
+
+    <footer class="footer">
+        <div class="wrap">
+            <span>© 2027 Muhammad Ibrahim Khalid</span>
+            <p class="colophon">
+                Set in Source Serif 4 and IBM Plex. Plain HTML, CSS and JS with no framework or build step; the room is ray-cast and drawn in code.
+                On this page <span class="is-hot">orange</span> marks the event and <span class="is-cold">blue</span> marks the look-alike. January 2027.
+                <span class="key-hint">Press <kbd>t</kbd> for theme.</span>
+                <button type="button" class="audit-toggle" id="audit-toggle">audit (a)</button>
+            </p>
+        </div>
+    </footer>
+
+    <script src="../assets/js/rare-events.js?v=1"></script>
+    <script src="../assets/js/main.js?v=6"></script>
+</body>
+</html>

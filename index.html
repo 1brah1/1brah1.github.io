@@ -109,12 +109,35 @@
                         <h3>Hot/Cold Weight Swapping and KV-Cache Placement for LLM Inference on Wireless GPU Infrastructure</h3>
                         <p class="byline"><em>Final-year thesis</em> · advised by Prof. Zili Meng · 2026–2027 <span class="state">(in progress)</span></p>
                         <p>
-                            WiCi lets a mobile client run CUDA on a nearby GPU server over Wi-Fi. I'm designing the server-side memory policy for when the model and its KV cache don't fit in one H800's 80 GB.
+                            <a href="https://arxiv.org/abs/2608.24204" target="_blank" rel="noopener noreferrer">WiCi</a> (Shen et al., 2026) lets a mobile client run CUDA on a nearby GPU server over Wi-Fi. I'm designing the server-side memory policy for when the model and its KV cache don't fit in one H800's 80 GB.
                             The plan is to keep hot layers and live KV pages in VRAM and prefetch cold layers from DRAM or NVMe while the current layer runs. Only tokens cross the wireless link.
                         </p>
                         <p class="lead-metric">
                             <span class="figure" data-audit="TARGET" data-audit-note="This is the pass line from my thesis proposal. It's a goal, not a result.">Target: ≥ 80%</span>
                             of the decode speed you'd get with everything in VRAM. I'll compare against FlexGen-style offload on TTFT, p95 inter-token latency and tokens/s.
+                        </p>
+                    </div>
+                </li>
+                <li class="item highlight">
+                    <div class="thumb-wrap">
+                        <div class="thumb" data-diagram="rareVideo" data-label="A strip of frames with one highlighted frame, standing for a rare event">
+                            <noscript><p class="diagram-fallback">One photo → metric 3D scene → motion edited until it passes the check → video diffusion guided by the render.</p></noscript>
+                        </div>
+                    </div>
+                    <div>
+                        <h3><a href="https://arxiv.org/abs/2612.47764" target="_blank" rel="noopener noreferrer">Fine-grained Safety-Critical Event Generation via a Vision-as-Inverse Graphics pipeline with Verifiable Feedback</a></h3>
+                        <p class="byline">Raahim Arbaz, Walid Khalid, <strong>Muhammad Ibrahim Khalid</strong>, Daneyal Rafique, Irtaza Khalid</p>
+                        <p class="byline"><em>Gray Scrubs AI</em> · Preprint, Dec 2026 <span class="state" data-audit="UNDER REVIEW" data-audit-note="Submitted in November 2026. The preprint is public, but there's no decision yet, so its results are in the write-up and not here.">(under review)</span></p>
+                        <p>
+                            Rare, safety-critical events (like sterile-field violations in an operating room) are hard to learn from because they're so rarely captured.
+                            Instead of trusting a video model to follow a prompt, our <strong>Vision-as-Inverse-Graphics</strong> pipeline lifts one photo into a metric 3D scene. A coding agent writes the check that decides the label, then edits the motion until the event and a harmless look-alike both pass, with nothing going through a body, an object or the floor. A plain Blender render of that motion then guides the video model.
+                        </p>
+                        <p class="lead-metric">
+                            <span class="figure">2D → 3D → Verified Edit → Diffusion</span>
+                            closed-loop scene synthesis with unit-test-style physical verification before a single frame is generated.
+                        </p>
+                        <p class="item-links">
+                            <a href="rare-events/">interactive write-up</a><span class="sep" aria-hidden="true">/</span><a href="https://arxiv.org/abs/2612.47764" target="_blank" rel="noopener noreferrer">arXiv:2612.47764</a>
                         </p>
                     </div>
                 </li>
@@ -135,21 +158,7 @@
                             but π₀.₅'s own head collapses (<span data-audit="MEASURED" data-audit-note="This is π₀.₅'s readout reading PaliGemma's states. It answers “Sub” for 1,496 of 1,500 images.">0.0 CIDEr-D</span>) and only captions when it's prompted with a question (<span data-audit="MEASURED" data-audit-note="This one uses a different prompt from the other scores, so it doesn't mean π₀.₅ beats PaliGemma's 55.8.">121.6 CIDEr-D</span>).
                         </p>
                         <p class="item-links">
-                            <a href="pi0/">interactive write-up</a><span class="sep" aria-hidden="true">/</span><a href="https://openreview.net/forum?id=fflfLqnxZh" target="_blank" rel="noopener noreferrer">paper (OpenReview)</a>
-                        </p>
-                    </div>
-                </li>
-                <li class="item">
-                    <div class="thumb" data-diagram="rareVideo" data-label="A strip of frames with one highlighted frame, standing for a rare event">
-                        <noscript><p class="diagram-fallback">A film strip with one highlighted frame.</p></noscript>
-                    </div>
-                    <div>
-                        <h3>Generating Rare, Safety-Critical Events</h3>
-                        <p class="byline"><em>Research intern, Gray Scrubs AI</em> · Sep 2026 – present <span class="state" data-audit="UNDER REVIEW" data-audit-note="Submitted in November 2026. There's no decision yet, so I'm not showing any results from it here.">(under review at CVPR 2027)</span></p>
-                        <p>
-                            Rare, safety-critical events are hard to learn from because they're hard to capture in the first place.
-                            I'm on the research team at Gray Scrubs AI that's working on generating them.
-                            I'll add more here once decisions are out.
+                            <a href="pi0/">interactive write-up</a><span class="sep" aria-hidden="true">/</span><a href="https://openreview.net/forum?id=fflfLqnxZh" target="_blank" rel="noopener noreferrer">paper (OpenReview)</a><span class="sep" aria-hidden="true">/</span><a href="https://arxiv.org/abs/2612.47722" target="_blank" rel="noopener noreferrer">arXiv:2612.47722</a>
                         </p>
                     </div>
                 </li>
@@ -261,6 +270,7 @@
         <section class="block" id="news" aria-labelledby="news-title">
             <h2 id="news-title">News</h2>
             <ul class="news">
+                <li><time datetime="2026-12-30">Dec 2026</time><span>Two preprints are now on arXiv: <a href="https://arxiv.org/abs/2612.47722" target="_blank" rel="noopener noreferrer">“Why does π₀ forget to speak?”</a>, our UniReps 2026 paper, and <a href="https://arxiv.org/abs/2612.47764" target="_blank" rel="noopener noreferrer">“Fine-grained Safety-Critical Event Generation”</a>, our work at Gray Scrubs AI.</span></li>
                 <li><time datetime="2026-11">Nov 2026</time><span>Our paper <a href="https://openreview.net/forum?id=fflfLqnxZh" target="_blank" rel="noopener noreferrer">“Why does π₀ forget to speak?”</a> was accepted to UniReps 2026, the NeurIPS workshop on unifying representations in neural models (extended abstract track).</span></li>
                 <li><time datetime="2026-11">Nov 2026</time><span>Submitted our Gray Scrubs AI work on rare, safety-critical events for peer review.</span></li>
                 <li><time datetime="2026-09">Sep 2026</time><span>Started as a research intern at Gray Scrubs AI, working on generating rare, safety-critical events.</span></li>
@@ -285,7 +295,7 @@
         <section class="block" aria-labelledby="other-title">
             <h2 id="other-title">Other projects</h2>
             <ul class="other">
-                <li><a href="https://1brah1.github.io/cs_stuff/ai-reviewer/">AI Document Reviewer</a>, a FastAPI, React and SQLite app for LLM-assisted document review, deployed on AWS EC2.</li>
+                <li><a href="https://1brah1.github.io/cs_stuff/ai-reviewer/">AI Document Reviewer</a>, a FastAPI, React and SQLite app for LLM-assisted document review, deployed on Render.</li>
                 <li><a href="https://1brah1.github.io/cs_stuff/stock-portfolio.html">Stock analytics dashboard</a> <span class="note">(external demo)</span> with an incremental yFinance ETL into SQLite, a Flask API and live charts.</li>
                 <li><a href="https://1brah1.github.io/cs_stuff/bluetooth_robot_car/website/index.html">Bluetooth robot car</a> built with an Arduino and an L298N motor driver, controlled from a React Native app.</li>
                 <li><a href="https://github.com/1brah1/cs_stuff" target="_blank" rel="noopener noreferrer">C++ hash table</a> that's templated and grows by linking larger tables instead of rehashing.</li>
